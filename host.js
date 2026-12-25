@@ -141,7 +141,7 @@ let sceneArgs;
 function drawScene(ans) {
   const same = lastDrawn === scene; lastDrawn = scene; stage(`<div class="card ${same ? "still" : ""} ${scene === "blackout" ? "dark" : ""} ${HEAD[scene] ? "has" : ""}">${HEAD[scene] ? pic(HEAD[scene], 100, 'class="hero"') : ""}${SCENES[scene](sceneArgs)}${ans ? chips(ans) + `<button class="next rev" style="font-size:.85em">Don't wait for the rest</button>` : ""}</div>`);
   const r = $(".rev"); if (r) r.onclick = () => revealNow && revealNow();
-  const a = $(".again"); if (a) a.onclick = () => Songs.play(sceneArgs.q.title, muted, RULES.tuneClip);
+  const a = $(".again"); if (a) a.onclick = () => Songs.play(sceneArgs.q.title, muted, RULES.tuneClip, sceneArgs.cut ??= Math.random());
 }
 const HEAD = { pot: "p", price: "c", proverb: "v", tune: "t", genre: "t", choice: "news", market: "m", claim: "g" };
 const KINDS = { g: "#B8860B", p: "#A8341A", c: "#13808f", v: "#6A48BE", t: "#CF2F7B", n: "#E07B1A", s: "#1C1C24", m: "#1F74C9", l: "#C81E3A" }; // space colours on the map
@@ -173,7 +173,7 @@ const ui = {
   async ask(p, pr) { if (pr.roll) { scene = null; stage(""); VOICE[p.piece]?.(); map.react?.(p.id, "ready"); $("#where").hidden = true; map.look && map.look("follow", p.id); setSay(`${p.name}, roll the dice.`); } else setSay(`Waiting for ${p.name}.`); const v = await waitFor(p, pr); return v; },
   async askAll(ps, make, chain) { // chain: keep asking one player until make() has nothing left
     const ans = {}; drawScene([]); setSay("Everybody, answer on your phone.");
-    if (scene === "tune") Songs.play(sceneArgs.q.title, muted, RULES.tuneClip);
+    if (scene === "tune") Songs.play(sceneArgs.q.title, muted, RULES.tuneClip, sceneArgs.cut ??= Math.random());
     await new Promise(done => {
       let left = ps.length; revealNow = () => ps.forEach(p => pend.has(p.id) && answer(p.id, null));
       const one = async p => { if (!chain) return waitFor(p, make(p)); const got = []; for (let q; (q = make(p, got));) { const v = await waitFor(p, q); if (v === null) return null; got.push(v); } return got; };

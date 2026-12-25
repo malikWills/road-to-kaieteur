@@ -1,8 +1,10 @@
 /* Finds a 30 second preview for each song using Apple's free search. */
 const Songs = (() => {
   const player = new Audio(), list = SONGS.map(s => ({ ...s, url: s.file || null, state: s.file ? "ready" : "waiting" }));
-  let changed = () => {}, limit = 0;
-  player.addEventListener("timeupdate", () => { if (!limit) return; const left = limit - player.currentTime; if (left <= 0) { player.pause(); player.volume = 1; } else if (left < 1) player.volume = Math.max(0, left); });
+  let changed = () => {}, stopAt = 0, cut = null; // stopAt: where the clip ends; cut: where in the preview to start (0 to 1)
+  // Apple's previews are mostly the chorus, so the quiz starts somewhere random in the preview to make it harder
+  player.addEventListener("loadedmetadata", () => { if (cut == null || !stopAt) return; const len = stopAt, d = isFinite(player.duration) ? player.duration : 30, from = Math.max(0, d - len - .5) * cut; player.currentTime = from; stopAt = from + len; cut = null; player.volume = 1; });
+  player.addEventListener("timeupdate", () => { if (!stopAt || cut != null) return; const left = stopAt - player.currentTime; if (left <= 0) { player.pause(); player.volume = 1; } else if (left < 1) player.volume = Math.max(0, left); });
   const norm = s => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").trim();
   const jsonp = term => new Promise((ok, no) => {
     const cb = "it" + Net.rid(), s = document.createElement("script"), end = f => x => { clearTimeout(t); delete window[cb]; s.remove(); f(x); };
@@ -26,6 +28,6 @@ const Songs = (() => {
     for (let pass = 0; pass < 2; pass++) for (const s of order) if (s.state === "waiting" || s.state === "failed") { const quick = await find(s); changed(); if (!quick) await new Promise(r => setTimeout(r, 3200)); }
   }
   return { list, load, onChange: f => changed = f, ready: () => list.filter(s => s.state === "ready"),
-    // secs: play only the first few seconds, fading out over the last one. Leave it out to hear the whole preview.
-    play(title, muted, secs) { const s = list.find(x => x.title === title); if (!s || !s.url) return; limit = secs || 0; player.volume = 1; player.src = s.url; player.muted = muted; player.currentTime = 0; player.play().catch(() => {}); }, stop() { player.pause(); }, player };
+    // secs: play only that many seconds, fading out over the last one. from (0 to 1): where in the preview to start. Leave both out for the whole preview.
+    play(title, muted, secs, from) { const s = list.find(x => x.title === title); if (!s || !s.url) return; stopAt = secs || 0; cut = secs ? (from || 0) : null; player.volume = secs ? 0 : 1; /* silent until it jumps to the start point */ player.src = s.url; player.muted = muted; player.currentTime = 0; player.play().catch(() => {}); }, stop() { player.pause(); }, player };
 })();
