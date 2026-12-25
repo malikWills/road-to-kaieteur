@@ -317,8 +317,10 @@ drawSeats();
 const dlg = $("#dlg"), open = h => { dlg.innerHTML = h + `<p style="margin-top:1em"><button onclick="this.closest('dialog').close()">Close</button></p>`; if (!dlg.open) dlg.showModal(); };
 function songList() {
   const T = { ready: "Ready", waiting: "Looking", missing: "Not found, will be skipped", failed: "No answer, will try again" };
-  open(`<h2>Songs</h2><p>${Songs.ready().length} of ${Songs.list.length} ready. This takes about 6 minutes the first time, so leave this page open. Songs that aren't found are skipped.</p>` + Songs.list.map((s, i) => (i && Songs.list[i - 1].genre === s.genre ? "" : `<h2 style="margin:.8em 0 .3em">${esc(s.genre)}</h2>`) + `<div class="line"><span><b>${esc(s.title)}</b>, ${esc(s.artist)}</span>${s.state === "ready" ? `<button data-s="${i}">Play</button>` : T[s.state]}</div>`).join(""));
-  dlg.querySelectorAll("[data-s]").forEach(b => b.onclick = () => Songs.play(Songs.list[b.dataset.s].title)); songsOpen = true;
+  open(`<h2>Songs</h2><p>${Songs.ready().length} of ${Songs.list.length} ready. This takes about 6 minutes the first time, so leave this page open. Songs that aren't found are skipped.</p><p><b>Game clip</b> plays what players hear: ${RULES.tuneClip} seconds from a random point, different each time. <b>Full</b> plays Apple's whole 30-second preview.</p>` + Songs.list.map((s, i) => (i && Songs.list[i - 1].genre === s.genre ? "" : `<h2 style="margin:.8em 0 .3em">${esc(s.genre)}</h2>`) + `<div class="line"><span><b>${esc(s.title)}</b>, ${esc(s.artist)}</span>${s.state === "ready" ? `<span><button data-c="${i}" title="What players hear in the game">Game clip</button> <button data-s="${i}">Full</button></span>` : T[s.state]}</div>`).join(""));
+  dlg.querySelectorAll("[data-s]").forEach(b => b.onclick = () => Songs.play(Songs.list[b.dataset.s].title));
+  // Game clip: exactly what the quiz plays. A random point each time, like a different round would
+  dlg.querySelectorAll("[data-c]").forEach(b => b.onclick = () => Songs.play(Songs.list[b.dataset.c].title, false, RULES.tuneClip, Math.random())); songsOpen = true;
 }
 let songsOpen = false; dlg.addEventListener("close", () => { if (songsOpen) Songs.stop(); songsOpen = false; });
 $("#songs").onclick = songList; Songs.onChange(() => { $("#songs").textContent = `Check songs (${Songs.ready().length}/${Songs.list.length})`; if (songsOpen && Songs.player.paused) { const y = dlg.scrollTop; songList(); dlg.scrollTop = y; } }); Songs.load();

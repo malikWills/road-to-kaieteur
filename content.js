@@ -474,7 +474,7 @@ const RULES = {
   priceWin: 40, priceSecond: 20, priceWrong: 20, priceWayOff: 2, // way off: double or half the real price, or worse
   right: 25, rightLander: 40, wrong: 15, // Granny's sayings: right, right when it's your space, wrong
   tuneOne: 20, tuneBoth: 50, tunePicker: 10, tuneWrong: 10, tuneBothWrong: 25, // song or artiste, both, bonus for whoever picked the genre, and what a wrong guess costs
-  tuneClip: 12, // seconds of the song they hear, from a random point in Apple's 30-second preview (which is mostly the chorus)
+  tuneClip: 10, // seconds of the song they hear, from a random point in Apple's 30-second preview (which is mostly the chorus)
   bandPay: 10, candle: 30, policeFine: 10, spoon: 10, spoonRest: 4, bacooMax: 17, 
   arrive: [50, 30, 20],
   rent: 10, stakes: [20, 40],     // what the Landlord plays for
