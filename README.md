@@ -19,7 +19,7 @@ The game only moves on when you press Continue.
 The **Music** button switches the background music between on, quiet and off. **Mute** silences everything. Cast the tab with its sound on so it comes out of the TV.
 
 ## Real money
-On the first screen, set what 1 gold is worth (G$60 to start) and the most you'll pay in total. The TV and phones show gold and money together, and the last screen has a payout list. Untick **Real money** to play for gold only. For another currency, change `symbol` in `content.js`.
+On the first screen, set what 1 gold is worth (G$60 to start). There's no limit: everybody is paid exactly what their gold is worth, so what the phones show is what you pay. Players also see the prize a great game's winner takes home (about 850 gold, so G$51,000+ at G$60). The TV and phones show gold and money together, and the last screen has a payout list. Untick **Real money** to play for gold only. For another currency, change `symbol` in `content.js`.
 
 ## Test it before the day
 - Press **Check songs**. It takes about 6 minutes the first time, so leave the page open. Play works for songs already found. Listen to a few. Songs that aren't found are skipped.

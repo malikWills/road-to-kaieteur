@@ -376,9 +376,8 @@ const SONGS = Object.entries(GENRES).flatMap(([genre, list]) => list.map(s => ({
 const MONEY = {
   on: true,
   symbol: "G$",
-  perGold: 60,     // Guyana dollars for each piece of gold. In simulated games an average player ends with about 17,000; a sharp one 35,000 or more
-  most: 125000,    // the most you'll pay in total. If gold adds up to more, everyone's payout shrinks equally
-  roundTo: 100,    // payouts at the end are rounded to the nearest this much
+  perGold: 60,     // Guyana dollars for each piece of gold. You can change it in the lobby. There's no limit: everybody is paid exactly what their gold is worth
+  topGold: 850,    // a great game's winner ends with about this much gold (top 5% of simulated games). Shown to players as the prize to aim for
 };
 
 // How much gold things are worth.

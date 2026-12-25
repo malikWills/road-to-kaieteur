@@ -53,7 +53,7 @@ function remote() { // the host's phone moves the game along
   const fresh = paint(`<h1>${view.next ? "Your move, boss" : view.started ? "Watch the TV" : "You're the Landlord"}</h1><p class="note">${esc(view.started ? view.say : "Your fights happen on this phone, so nobody can see what you pick. It also works as the Continue button. Start the game on the laptop.")}</p>` + (view.next ? `<button class="roll" id="nx" style="font-size:34px">Continue</button>` : pic("landlord", 230, 'style="margin:auto"')));
   const b = $("#nx"); if (b && (fresh || b.dataset.n != view.next)) { b.dataset.n = view.next; b.disabled = false; b.onclick = () => { net.send(Net.toHost(room), { t: "next", id: myId, n: view.next }); b.disabled = true; }; }
 }
-function waiting(t) { if (!paint(`<h1>${esc(t || (view.started ? "Watch the TV" : "You're in"))}</h1><p class="note">${esc(view.say || "")}</p>${view.rate ? `<p class="rate">${esc(view.rate)}</p>` : ""}` + (view.started ? "" : pic(y0().piece || "s", 200, 'class="mine" style="margin:auto"') + (y0().piece ? `<h1>${esc(PIECES[y0().piece].name)}</h1><p class="note">${esc(PIECES[y0().piece].power)}</p>` : `<p class="note">You'll get a random piece when the game starts. No choosing.</p><button class="big" id="chg">Change my name</button>`)))) return; const c = $("#chg"); if (c) c.onclick = () => { choice = { name: view.you.name }; drawJoin(true); }; }
+function waiting(t) { if (!paint(`<h1>${esc(t || (view.started ? "Watch the TV" : "You're in"))}</h1><p class="note">${esc(view.say || "")}</p>${view.rate ? `<p class="rate">${esc(view.rate)}</p>` : ""}${view.top ? `<p class="rate">${esc(view.top)}</p>` : ""}` + (view.started ? "" : pic(y0().piece || "s", 200, 'class="mine" style="margin:auto"') + (y0().piece ? `<h1>${esc(PIECES[y0().piece].name)}</h1><p class="note">${esc(PIECES[y0().piece].power)}</p>` : `<p class="note">When the game starts, everybody rolls. Highest roll picks their piece first.</p><button class="big" id="chg">Change my name</button>`)))) return; const c = $("#chg"); if (c) c.onclick = () => { choice = { name: view.you.name }; drawJoin(true); }; }
 function answer(p, v) { sent = { t: "ans", id: myId, pid: p.id, v }; net.send(Net.toHost(room), sent); waiting("Got it"); }
 
 function drawJoin(force) {
@@ -61,7 +61,7 @@ function drawJoin(force) {
   if ($("#in") && !force) return;
   $("#top").hidden = true; choice.name = choice.name || store.get("rtk-name") || "";
   main.innerHTML = `<h1>What's your name?</h1><input id="nm" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Your name" placeholder="Type your name" value="${esc(choice.name)}">`
-    + `<p class="note">You'll get a random piece when the game starts.</p><button class="big go" id="in">Join the game</button>`;
+    + `<p class="note">When the game starts, everybody rolls. Highest roll picks their piece first.</p><button class="big go" id="in">Join the game</button>`;
   $("#nm").oninput = e => { choice.name = e.target.value.trim(); ok(); };
   $("#nm").onkeydown = e => { if (e.key === "Enter" && choice.name) $("#in").click(); };
   const ok = () => $("#in").disabled = !choice.name;

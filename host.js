@@ -10,12 +10,11 @@ const people = () => game ? game.S.players.filter(p => !p.left) : seats;
 /* ---------- real money ---------- */
 const cashSet = { ...MONEY, ...(() => { try { return JSON.parse(store.get("rtk-money-gy")) || {}; } catch { return {}; } })() };
 const nice = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 }), cash = g => cashSet.on ? (g < 0 ? "-" : "") + cashSet.symbol + nice(Math.abs(g) * cashSet.perGold) : "";
-function payouts(players) { // whole amounts, never adding up to more than the limit
-  const owed = players.map(p => p.gold * cashSet.perGold), total = owed.reduce((a, b) => a + b, 0), shrink = total > cashSet.most ? cashSet.most / total : 1, R = cashSet.roundTo || .01;
-  const pay = owed.map(x => Math.round(x * shrink / R) * R); let over = pay.reduce((a, b) => a + b, 0) - cashSet.most;
-  for (let i = pay.length - 1; over > .001 && i >= 0; i--) if (pay[i] >= R) { pay[i] -= R; over -= R; }
-  return { pay: pay.map(x => +x.toFixed(2)), shrink, total: +pay.reduce((a, b) => a + b, 0).toFixed(2) };
+function payouts(players) { // exactly what each player's gold is worth: no limit, no trimming, no rounding down
+  const pay = players.map(p => +(p.gold * cashSet.perGold).toFixed(2));
+  return { pay, total: +pay.reduce((a, b) => a + b, 0).toFixed(2) };
 }
+const topPrize = () => money(Math.round((MONEY.topGold || 850) * cashSet.perGold)) + "+";
 const money = x => cashSet.symbol + nice(x);
 
 /* ---------- talking to phones ---------- */
@@ -23,7 +22,7 @@ const viewFor = id => {
   if (id === hostId) { const p = pend.get("HOST"); return { started: !!game, host: game ? game.S.host : { won: 0, lost: 0 }, next: go ? nextNo : 0, prompt: p ? p.prompt : null, say }; }
   const y = people().find(p => p.id === id), p = pend.get(id);
   const road = y && game ? { pos: y.pos, last: LAST, done: y.done, rank: 1 + people().filter(q => q.pos > y.pos).length, of: people().length } : null;
-  return { started: !!game, rate: cashSet.on ? `1 gold = ${money(cashSet.perGold)} real money` : "", you: y && { name: y.name, piece: y.piece, gold: y.gold || 0, cash: cash(y.gold || 0), road }, prompt: p ? p.prompt : null, say, hostFree: !hostId };
+  return { started: !!game, rate: cashSet.on ? `1 gold = ${money(cashSet.perGold)} real money` : "", top: cashSet.on ? `A great game's winner takes home ${topPrize()}` : "", you: y && { name: y.name, piece: y.piece, gold: y.gold || 0, cash: cash(y.gold || 0), road }, prompt: p ? p.prompt : null, say, hostFree: !hostId };
 };
 // Only one TV may run a game code. The code is saved in the browser, so a second tab or window gets the same
 // one; both would answer the phones and they'd flick between the two. The newest window wins; older ones go quiet.
@@ -218,7 +217,7 @@ const ui = {
   async final(r) {
     store.set("rtk-save", ""); activeId = null; pend.clear(); this.refresh(); Sfx.drumroll(1.8); setTimeout(() => { Sfx.crash(); Sfx.fanfare(); Sfx.clap(.6, 4); Sfx.rooster(2.2); }, 2300 / speed); map.dance?.(30000); map.look && map.look("over"); if (map.party) [0, 1500, 3000, 5000].forEach(t => setTimeout(map.party, t)); $("#where").hidden = true; const H = game.S.host;
     const o = [1, 0, 2].filter(i => r[i]), P = payouts(r), net = H.won - H.lost;
-    stage(`<div class="card"><h1>${esc(r[0].name)} wins Christmas!</h1><div class="podium">${o.map(i => `<div>${pic(r[i].piece)}<p><b>${esc(r[i].name)}</b></p><div class="bar" style="height:${[5.6, 4.2, 3.2][i]}em;--d:${[1.7, .9, .1][i]}s">${["1st", "2nd", "3rd"][i]}<br>${cashSet.on ? money(P.pay[i]) : r[i].gold}</div></div>`).join("")}</div>${r.length > 3 ? `<p style="font-size:1.1em;margin-top:.8em">${r.slice(3).map((p, i) => `${i + 4}. ${esc(p.name)} ${cashSet.on ? money(P.pay[i + 3]) : p.gold}`).join("&ensp; ")}</p>` : ""}<p class="rentline">${esc(HOST_NAME)} fought ${H.wins + H.losses} times and ${H.won >= H.lost ? `clawed back ${H.won - H.lost} gold.` : `lost ${H.lost - H.won} gold of his own. Shame.`}</p>${cashSet.on ? `<p class="rentline"><b>${esc(HOST_NAME)} owes the family ${money(P.total)}.</b>${P.shrink < 1 ? " Everyone's share was trimmed to fit the limit." : ""}</p><button class="next again" id="payup">Payout list</button>` : ""}<button class="next" onclick="location.reload()">New game</button></div>`);
+    stage(`<div class="card"><h1>${esc(r[0].name)} wins Christmas!</h1><div class="podium">${o.map(i => `<div>${pic(r[i].piece)}<p><b>${esc(r[i].name)}</b></p><div class="bar" style="height:${[5.6, 4.2, 3.2][i]}em;--d:${[1.7, .9, .1][i]}s">${["1st", "2nd", "3rd"][i]}<br>${cashSet.on ? money(P.pay[i]) : r[i].gold}</div></div>`).join("")}</div>${r.length > 3 ? `<p style="font-size:1.1em;margin-top:.8em">${r.slice(3).map((p, i) => `${i + 4}. ${esc(p.name)} ${cashSet.on ? money(P.pay[i + 3]) : p.gold}`).join("&ensp; ")}</p>` : ""}<p class="rentline">${esc(HOST_NAME)} fought ${H.wins + H.losses} times and ${H.won >= H.lost ? `clawed back ${H.won - H.lost} gold.` : `lost ${H.lost - H.won} gold of his own. Shame.`}</p>${cashSet.on ? `<p class="rentline"><b>${esc(HOST_NAME)} owes the family ${money(P.total)}.</b></p><button class="next again" id="payup">Payout list</button>` : ""}<button class="next" onclick="location.reload()">New game</button></div>`);
     setSay(`${r[0].name} wins!`);
     if ($("#payup")) $("#payup").onclick = () => open(`<h2>Who gets what</h2>` + r.map((p, i) => `<div class="line"><span><b>${esc(p.name)}</b>, ${p.gold} gold</span><b>${money(P.pay[i])}</b></div>`).join("") + `<div class="line"><span>Total</span><b>${money(P.total)}</b></div>`);
   },
@@ -239,7 +238,7 @@ function drawSeats() {
 }
 $("#bot").onclick = () => { if (seats.length > 11) return; const n = ["Cousin Ravi", "Granny Doll", "Uncle Boyo", "Miss Pansy", "Sugar Cake", "Big Man"].find(x => !seats.some(p => p.name === x)) || "Computer"; seats.push({ id: "bot" + Net.rid(), name: n, piece: null, color: freeColor(), bot: true }); drawSeats(); Sfx.join(); };
 async function intro() { // a look at the whole road before the first roll
-  if (cashSet.on) await ui.card({ icon: "g", title: "Gold is real money", text: `Every piece of gold is worth ${money(cashSet.perGold)}. Finish with 300 gold and ${HOST_NAME} pays you ${money(300 * cashSet.perGold)} cash. Everybody gets paid for what they have at the end, so guard it.`, small: `${HOST_NAME} will pay up to ${money(cashSet.most)} altogether. If the family wins more than that, everyone's share shrinks equally.` }, 0);
+  if (cashSet.on) await ui.card({ icon: "g", title: "Gold is real money", text: `Every piece of gold is worth ${money(cashSet.perGold)}. Whatever you have at the end, ${HOST_NAME} pays you in cash. No limit and no cuts. A great game's winner takes home ${topPrize()}.`, small: `Wrong answers cost gold, so know your stuff and guard what you win.` }, 0);
   const e = document.createElement("div"); e.id = "title"; e.className = "sign"; e.textContent = "Merry Christmas! Next stop, Kaieteur"; document.body.append(e); setSay("Here's the road."); map.look && map.look("over"); Sfx.rooster(.2); Sfx.whoosh(); await cont(6500); e.remove();
 }
 function begin(S) { audioOn(); Music.start(); $("#lobby").hidden = true; $("#table").hidden = false; if (!S.host) S.host = { won: 0, lost: 0, wins: 0, losses: 0 }; if (map.flat) $("#board").style.display = ""; if (map.rail) map.rail(.24); game = new Game(ui, CONTENT, S); ui.refresh(); pushAll(); intro().then(() => game.run()).catch(e => { console.error(e); ui.toast("Something broke. Reload this page and press Resume."); }); try { navigator.wakeLock.request("screen").catch(() => {}); } catch {} }
@@ -303,12 +302,12 @@ $("#start").onclick = () => {
 // lobby money settings. From simulated games: players average about 70 gold each if nobody knows the answers, 600 if everybody does
 function cashUI(typing) {
   document.querySelectorAll(".sym").forEach(e => e.textContent = cashSet.symbol); $("#m-on").checked = cashSet.on;
-  if (!typing) { $("#m-per").value = cashSet.perGold; $("#m-most").value = cashSet.most; } $("#m-per").disabled = $("#m-most").disabled = !cashSet.on;
-  const n = Math.max(seats.length, FAMILY.length, 2), f = g => money(Math.round(Math.min(cashSet.most, n * g * cashSet.perGold)));
-  $("#m-est").textContent = cashSet.on ? `Likely ${f(70)} to ${f(600)} in total for ${n} players` : ""; store.set("rtk-money-gy", JSON.stringify(cashSet));
+  if (!typing) $("#m-per").value = cashSet.perGold; $("#m-per").disabled = !cashSet.on;
+  const n = Math.max(seats.length, FAMILY.length, 2), f = g => money(Math.round(n * g * cashSet.perGold));
+  $("#m-est").textContent = cashSet.on ? `Likely ${f(70)} to ${f(600)} in total for ${n} players. A great game's winner takes home ${topPrize()}.` : ""; store.set("rtk-money-gy", JSON.stringify(cashSet));
 }
 $("#m-on").onchange = e => { cashSet.on = e.target.checked; cashUI(); };
-for (const [id, k] of [["#m-per", "perGold"], ["#m-most", "most"]]) $(id).oninput = e => { const v = parseFloat(e.target.value.replace(/,/g, "")); if (v >= 0) { cashSet[k] = v; cashUI(true); } };
+for (const [id, k] of [["#m-per", "perGold"]]) $(id).oninput = e => { const v = parseFloat(e.target.value.replace(/,/g, "")); if (v >= 0) { cashSet[k] = v; cashUI(true); } };
 cashUI();
 let saved = null; try { saved = JSON.parse(store.get("rtk-save") || "null"); } catch {}
 if (saved && !saved.S.over && Date.now() - saved.at < 864e5) { $("#resume").hidden = false; $("#resume").onclick = () => begin(saved.S); }
