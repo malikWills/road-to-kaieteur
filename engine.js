@@ -108,7 +108,7 @@ class Game {
     p.charge++; if (p.spoon > 0) p.spoon--;
     if (p.piece === "bacoo" && !p.bacooGone) {
       if (p.gold < 5) { p.bacooGone = true; await ui.card({ icon: "bacoo", title: "The bacoo ran away", text: `${p.name} couldn't feed him. He's gone, and he took the bananas.` }, 3600); }
-      else { const n = this.int(0, this.R.bacooMax); this.give(p, n - 5); ui.toast(`The bacoo ate 5 gold and brought ${p.name} ${n}.`); }
+      else { const n = this.int(0, this.R.bacooMax); this.give(p, n - 5); await ui.card({ icon: "bacoo", title: "Feeding the bacoo", text: `The bacoo ate 5 gold and brought ${p.name} ${n}.` }, 2400); }
     }
     let again = true;
     while (again) {
@@ -141,7 +141,7 @@ class Game {
     if (p.piece === "minibus" && n === 6) { this.give(p, -this.R.policeFine); await ui.card({ icon: "minibus", title: "Police stop!", text: `${p.name} was speeding. Pay ${this.R.policeFine} gold and drive on.` }, 3000); }
     for (let i = 0; i < n + extra && p.pos < LAST; i++) {
       p.pos++; await ui.step(p);
-      if (this.S.moon && this.S.moon.pos === p.pos && i < n + extra - 1) { ui.toast(`Moongazer is blocking the road. ${p.name} has to stop here.`); break; }
+      if (this.S.moon && this.S.moon.pos === p.pos && i < n + extra - 1) { await ui.card({ icon: "moon", title: "Moongazer", text: `Moongazer is blocking the road. ${p.name} has to stop here.` }, 3000); break; }
     }
     return true;
   }

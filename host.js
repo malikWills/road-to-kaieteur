@@ -91,7 +91,15 @@ let revealNow = null, dealing = false;
 const MOOD = { tune: "off", blackout: "off", hand: "tense", stakes: "tense", price: "think", proverb: "think", pot: "think" };
 let lastDrawn = null;
 const stage = html => { const n = scene === "blackout"; Music.set(!game && !dealing ? "lobby" : MOOD[scene] || "game"); $("#stage").className = n ? "night" : ""; map.night && map.night(n); $("#stage").innerHTML = html; };
-const cont = ms => new Promise(r => { let t; nextNo++; go = () => { clearTimeout(t); go = null; r(); pushAll(); }; const b = $("#stage .next:not(.again)"); if (b) b.onclick = () => go && go(); if (ms) t = setTimeout(() => go && go(), ms / speed); else if (speed > 1 || people().every(p => p.bot)) t = setTimeout(() => go && go(), 3500 / speed); pushAll(); });
+// Every pause waits for the host: Continue on the TV, Space/Enter, or the host's phone. ms is only used
+// to auto-advance in test runs (?speed=N, or a table of only computer players).
+const cont = ms => new Promise(r => {
+  let t; nextNo++; const fb = $("#go");
+  go = () => { clearTimeout(t); go = null; fb.hidden = true; r(); pushAll(); };
+  const b = $("#stage .next:not(.again)"); if (b) b.onclick = () => go && go(); else { fb.hidden = false; fb.onclick = () => go && go(); }
+  if (speed > 1 || people().every(p => p.bot)) t = setTimeout(() => go && go(), (ms || 3500) / speed);
+  pushAll();
+});
 const NEXT = `<button class="next">Continue</button>`;
 const setSay = t => { say = t; $("#say").textContent = t; pushAll(); };
 const chips = (ids) => `<div class="who">${people().map(p => `<span class="${ids.includes(p.id) ? "in" : ""}" style="--c:${p.color}">${esc(p.name)}</span>`).join("")}</div>`;
@@ -212,7 +220,7 @@ function drawSeats() {
 $("#bot").onclick = () => { if (seats.length > 11) return; const n = ["Cousin Ravi", "Granny Doll", "Uncle Boyo", "Miss Pansy", "Sugar Cake", "Big Man"].find(x => !seats.some(p => p.name === x)) || "Computer"; seats.push({ id: "bot" + Net.rid(), name: n, piece: null, color: freeColor(), bot: true }); drawSeats(); Sfx.join(); };
 async function intro() { // a look at the whole road before the first roll
   if (cashSet.on) await ui.card({ icon: "g", title: "Gold is real money", text: `Every piece of gold is worth ${money(cashSet.perGold)}. Finish with 300 gold and ${HOST_NAME} pays you ${money(300 * cashSet.perGold)} cash. Everybody gets paid for what they have at the end, so guard it.`, small: `${HOST_NAME} will pay up to ${money(cashSet.most)} altogether. If the family wins more than that, everyone's share shrinks equally.` }, 0);
-  const e = document.createElement("div"); e.id = "title"; e.className = "sign"; e.textContent = "Merry Christmas! Next stop, Kaieteur"; document.body.append(e); setSay("Here's the road."); map.look && map.look("over"); Sfx.rooster(.2); Sfx.whoosh(); await sleep(6500 / speed); e.remove();
+  const e = document.createElement("div"); e.id = "title"; e.className = "sign"; e.textContent = "Merry Christmas! Next stop, Kaieteur"; document.body.append(e); setSay("Here's the road."); map.look && map.look("over"); Sfx.rooster(.2); Sfx.whoosh(); await cont(6500); e.remove();
 }
 function begin(S) { audioOn(); Music.start(); $("#lobby").hidden = true; $("#table").hidden = false; if (!S.host) S.host = { won: 0, lost: 0, wins: 0, losses: 0 }; if (map.flat) $("#board").style.display = ""; if (map.rail) map.rail(.24); game = new Game(ui, CONTENT, S); ui.refresh(); pushAll(); intro().then(() => game.run()).catch(e => { console.error(e); ui.toast("Something broke. Reload this page and press Resume."); }); try { navigator.wakeLock.request("screen").catch(() => {}); } catch {} }
 async function dealPieces() { // nobody picks: the TV spins and hands them out
