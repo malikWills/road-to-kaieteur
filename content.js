@@ -167,6 +167,22 @@ const PROVERBS = [
   { start: "Good livin...", end: "nah long life", wrong: ["need good money", "need good sofa", "come with light bill"], means: "Comfortable isn't the same as healthy." },
   { start: "Sorry fah magga dog...", end: "magga dog turn round bite you", wrong: ["magga dog move in", "magga dog want pepperpot", "magga dog get fat"], means: "Help the wrong one and they'll turn on you." },
   { start: "Nah cut yuh nose...", end: "fuh spile yuh face", wrong: ["fuh save on tissue", "before Christmas photo", "without mirror"], means: "Don't hurt yourself just to get back at someone." },
+  // more from Brown Girl Magazine's list of 35 Guyanese proverbs
+  { start: "Nah tek fiyah stick ah night...", end: "fuh wha you can see in the day", wrong: ["fuh go ah de rum shop", "fuh light Granny lamp", "fuh chase the dog"], means: "Deal with trouble while you can still see it coming." },
+  { start: "If oil ah float...", end: "watah deh ah bottom", wrong: ["somebody fry bake", "somebody spill the pot", "call the plumber"], means: "A small sign tells you there's more underneath." },
+  { start: "Nah tek yuh mattie eye...", end: "fuh see", wrong: ["fuh cry", "fuh wink", "fuh sleep"], means: "See for yourself. Don't go by someone else's story." },
+  { start: "Nah put all two foot in di river...", end: "if yuh want see how deep", wrong: ["if yuh nah got towel", "when Kaieteur in flood", "with yuh new sneakers"], means: "Test the water before you commit." },
+  { start: "Turtle nah want trouble...", end: "mek he walk with he house pon he back", wrong: ["mek he move to Canada", "mek he stay ah bottom house", "mek he nah gat friend"], means: "Always be ready for trouble." },
+  { start: "Monkey...", end: "turn captain", wrong: ["climb mango tree", "drive minibus", "gone ah Berbice"], means: "Said when the class clown suddenly gets a big job." },
+  { start: "\"If meh bin know\"...", end: "always deh behind di door", wrong: ["always deh ah rum shop", "always hiding ah bottom house", "never pay back money"], means: "Saying you didn't know comes too late to help." },
+  { start: "Baby who ah cry ah house and ah door...", end: "ah di same ting", wrong: ["need more milk", "want de same toy", "wake up de whole street"], means: "Treat everybody's child like your own." },
+  { start: "When man mek sugar...", end: "he mattie ah suck am", wrong: ["he sell am ah market", "ants does find am", "he teeth does rotten"], means: "Do well and others come looking for a share." },
+  { start: "Wha does hurt eye...", end: "does mek nose run watah", wrong: ["does need eye drops", "does mek you cry ah wedding", "does stop you watch TV"], means: "Hurt one of the family and you hurt them all." },
+  { start: "Goat seh he rather he mumma dead...", end: "befo' afternoon rain ketch he", wrong: ["befo' he miss he dinner", "than move to town", "than end up in curry"], means: "Goats really hate rain. Said when someone runs from a little drizzle." },
+  { start: "One man money...", end: "mek too much man cry", wrong: ["does finish quick ah casino", "buy de whole street rum", "does build big house"], means: "When a rich man dies, everybody suddenly grieves for the inheritance." },
+  { start: "Yuh diggin hole...", end: "to fill hole", wrong: ["fuh plant cassava", "fuh find gold", "fuh bury de evidence"], means: "Your fix just makes a new problem." },
+  { start: "Gi Jack...", end: "he jacket", wrong: ["he breakfast", "he change", "he phone back"], means: "Give credit where it's due." },
+  { start: "If dutty deh ah roof top...", end: "yuh barrel ah ketch am", wrong: ["call the roof man", "rain go wash am off", "de neighbour go complain"], means: "Children pick up their parents' habits." },
 ];
 
 // Whoever lands on a music space picks the genre. The game finds a 30 second preview of each
