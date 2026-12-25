@@ -112,7 +112,6 @@ const AUNTIE_QUESTIONS = [
 // Prices are in Guyana dollars unless the question says otherwise.
 const PRICES = [
   // Before 2000. The game takes turns between these and the modern ones, so nobody has the edge.
-  { q: "The yellow Georgetown bus, through the turnstile", year: "1940s", unit: "cents", answer: 6, src: "Stabroek News, 27 Nov 2011" },
   { q: "A gallon of brown rice", year: "1961", unit: "cents", answer: 88, src: "Report on British Guiana for 1961" },
   { q: "A pound of bread", year: "1961", unit: "cents", answer: 20, src: "Report on British Guiana for 1961" },
   { q: "A pound of pigtail", year: "1961", unit: "cents", answer: 76, src: "Report on British Guiana for 1961" },
@@ -122,7 +121,6 @@ const PRICES = [
   { q: "One month's pay for a very senior public servant", year: "About 1961", unit: "dollars", answer: 120, src: "Kaieteur News, 30 Mar 2014. Year matched from the rice price" },
   { q: "One month's rent for a modest apartment", year: "1965", unit: "dollars", answer: 10, src: "Kaieteur News, 16 Oct 2016" },
   { q: "One month's pay for a junior public servant", year: "1965", unit: "dollars", answer: 100, src: "Kaieteur News, 16 Oct 2016" },
-  { q: "Building the Soesdyke-Linden Highway, in US dollars", year: "1968", unit: "million US dollars", answer: 17, src: "Kaieteur News, 17 Jan 2015" },
   { q: "One US dollar. How many Guyana dollars did you need?", year: "1988", unit: "Guyana dollars", answer: 10, src: "CIA World Factbook 1990" },
   { q: "A loaf of bread", year: "1992", unit: "dollars", answer: 10, src: "Kaieteur News, 18 Mar 2014" },
   // 2000 and later
