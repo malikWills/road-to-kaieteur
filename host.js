@@ -124,7 +124,7 @@ let sceneArgs;
 function drawScene(ans) {
   const same = lastDrawn === scene; lastDrawn = scene; stage(`<div class="card ${same ? "still" : ""} ${scene === "blackout" ? "dark" : ""} ${HEAD[scene] ? "has" : ""}">${HEAD[scene] ? pic(HEAD[scene], 100, 'class="hero"') : ""}${SCENES[scene](sceneArgs)}${ans ? chips(ans) + `<button class="next rev" style="font-size:.85em">Don't wait for the rest</button>` : ""}</div>`);
   const r = $(".rev"); if (r) r.onclick = () => revealNow && revealNow();
-  const a = $(".again"); if (a) a.onclick = () => Songs.play(sceneArgs.q.title, muted);
+  const a = $(".again"); if (a) a.onclick = () => Songs.play(sceneArgs.q.title, muted, RULES.tuneClip);
 }
 const HEAD = { pot: "p", price: "c", proverb: "v", tune: "t", genre: "t", choice: "news", market: "m" };
 let map; // 3D if the laptop can do it, flat drawing if not
@@ -154,7 +154,7 @@ const ui = {
   async ask(p, pr) { if (pr.roll) { scene = null; stage(""); VOICE[p.piece]?.(); map.react?.(p.id, "ready"); $("#where").hidden = true; map.look && map.look("follow", p.id); setSay(`${p.name}, roll the dice.`); } else setSay(`Waiting for ${p.name}.`); const v = await waitFor(p, pr); return v; },
   async askAll(ps, make, chain) { // chain: keep asking one player until make() has nothing left
     const ans = {}; drawScene([]); setSay("Everybody, answer on your phone.");
-    if (scene === "tune") Songs.play(sceneArgs.q.title, muted);
+    if (scene === "tune") Songs.play(sceneArgs.q.title, muted, RULES.tuneClip);
     await new Promise(done => {
       let left = ps.length; revealNow = () => ps.forEach(p => pend.has(p.id) && answer(p.id, null));
       const one = async p => { if (!chain) return waitFor(p, make(p)); const got = []; for (let q; (q = make(p, got));) { const v = await waitFor(p, q); if (v === null) return null; got.push(v); } return got; };
@@ -179,7 +179,7 @@ const ui = {
     else if (k === "proverb") h = `<h1>${esc(a.q.start.replace("...", ""))} ${esc(a.q.end)}</h1><p>${esc(a.q.means)}</p>${optGrid(a.opts, a.right)}${winners(a.wins)}`;
     else if (k === "tune") h = `<h1>${esc(a.q.title)}</h1><p style="font-size:1.8em"><b>${esc(a.q.artist)}</b></p><div class="guess">${a.list.map(x => `<span class="${x.win ? "w" : ""}">${esc(x.p.name)}</span><span>${esc(x.guess)}</span><span class="w">${x.win ? "+" + x.win : ""}</span>`).join("")}</div>${a.list.some(x => x.win) ? "" : `<p style="margin-top:.7em">Nobody got it. Play it again and hang your heads.</p>`}<button class="next again">Play it again</button> `;
     else if (k === "blackout") h = `<h1>Candle ${a.lit + 1} lights up!</h1>${candles(a.n, a.lit)}<p>${a.wins.map(w => esc(w.name)).join(" and ")} ${a.wins.length > 1 ? "each find" : "finds"} ${a.gold} gold in the dark.</p>`;
-    stage(`<div class="card ${k === "blackout" ? "dark" : ""}">${h}${NEXT}</div>`); if (k === "price") numberRoll($("#roll"), a.q.answer, 900); lastDrawn = null; setSay("Look at the TV."); const ag = $("#stage .again"); if (ag) ag.onclick = () => Songs.play(a.q.title, muted); await cont(0); Songs.stop(); scene = null; stage("");
+    stage(`<div class="card ${k === "blackout" ? "dark" : ""}">${h}${NEXT}</div>`); if (k === "price") numberRoll($("#roll"), a.q.answer, 900); lastDrawn = null; setSay("Look at the TV."); const ag = $("#stage .again"); if (ag) ag.onclick = () => Songs.play(a.q.title, muted, RULES.tuneClip); await cont(0); Songs.stop(); scene = null; stage("");
   },
   async card(c, ms) {
     scene = null; lastDrawn = null;

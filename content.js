@@ -173,30 +173,20 @@ const ALLOW_EXPLICIT = false; // true lets in songs Apple marks as explicit
 const GENRES = {
   "Guyanese": [
     { title: "Electric Avenue", artist: "Eddy Grant" },
-    { title: "Not a Blade of Grass", artist: "Dave Martins & The Tradewinds" },
     { title: "Guyana Baboo", artist: "Terry Gajraj" },
     { title: "I Am a Guyanese", artist: "Adrian Dutchin" },
     { title: "Far From Reality", artist: "Natural Black" },
-    { title: "It Burns Inside", artist: "Johnny Braff" },
     { title: "Gimme Hope Jo'anna", artist: "Eddy Grant" },
-    { title: "Honeymooning Couple", artist: "Dave Martins & The Tradewinds" },
     { title: "Baby Come Back", artist: "The Equals" },
     { title: "Come Leh We Go Sookie", artist: "King Fighter" },
-    { title: "Is We Own", artist: "Dave Martins & The Tradewinds" },
     { title: "Nosey People", artist: "Jumo Primo" },
-    { title: "Tik Tok", artist: "X2" },
-    { title: "To Be Lonely", artist: "Sammy Baksh" },
     { title: "I Don't Wanna Dance", artist: "Eddy Grant" },
-    { title: "Cricket in the Jungle", artist: "Dave Martins & The Tradewinds" },
-    { title: "Brace", artist: "Jumo Primo" },
     { title: "Eyes Ah Look", artist: "Natural Black" },
     { title: "People Will Talk", artist: "King Fighter" },
     { title: "Samdhin Teree", artist: "Terry Gajraj" },
     { title: "Walking on Sunshine", artist: "Eddy Grant" },
-    { title: "Copycats", artist: "Dave Martins & The Tradewinds" },
     { title: "Born and Grow", artist: "Adrian Dutchin" },
     { title: "True Guyanese", artist: "Dutty Flex" },
-    { title: "Meet Me in Port of Spain", artist: "Dave Martins & The Tradewinds" },
   ],
   "Reggae": [
     { title: "Three Little Birds", artist: "Bob Marley" },
@@ -222,7 +212,6 @@ const GENRES = {
   "Soca and chutney": [
     { title: "Hot Hot Hot", artist: "Arrow" },
     { title: "Turn Me On", artist: "Kevin Lyttle" },
-    { title: "Sumintra", artist: "Rikki Jai" },
     { title: "Tempted to Touch", artist: "Rupee" },
     { title: "Sugar Bum Bum", artist: "Lord Kitchener" },
     { title: "Differentology", artist: "Bunji Garlin" },
@@ -253,7 +242,6 @@ const GENRES = {
   ],
   "Modern dancehall": [
     { title: "Shake It to the Max", artist: "Moliy" },
-    { title: "Passenger Princess", artist: "Valiant" },
     { title: "God Is the Greatest", artist: "Vybz Kartel" },
     { title: "Drift", artist: "TeeJay" },
     { title: "Toast", artist: "Koffee" },
@@ -269,7 +257,6 @@ const GENRES = {
     { title: "Talibans", artist: "Byron Messia" },
     { title: "Woii", artist: "Valiant" },
     { title: "NY Girl", artist: "Chronic Law" },
-    { title: "Mawnin Sir", artist: "Govana" },
   ],
   "Oldies": [
     { title: "He'll Have to Go", artist: "Jim Reeves" },
@@ -300,6 +287,7 @@ const RULES = {
   priceWin: 30, priceSecond: 15,
   right: 15, rightLander: 30,
   tuneOne: 15, tuneBoth: 40, tunePicker: 10, // song or artiste, both, and extra for whoever picked the genre
+  tuneClip: 12, // seconds of the song they hear before it fades out (Apple's previews are 30 seconds at most)
   bandPay: 10, candle: 30, policeFine: 10, spoon: 10, spoonRest: 4, bacooMax: 17, 
   arrive: [50, 30, 20],
   rent: 10, stakes: [20, 40],     // what the Landlord plays for

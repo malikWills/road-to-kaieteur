@@ -1,7 +1,8 @@
 /* Finds a 30 second preview for each song using Apple's free search. */
 const Songs = (() => {
   const player = new Audio(), list = SONGS.map(s => ({ ...s, url: s.file || null, state: s.file ? "ready" : "waiting" }));
-  let changed = () => {};
+  let changed = () => {}, limit = 0;
+  player.addEventListener("timeupdate", () => { if (!limit) return; const left = limit - player.currentTime; if (left <= 0) { player.pause(); player.volume = 1; } else if (left < 1) player.volume = Math.max(0, left); });
   const norm = s => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").trim();
   const jsonp = term => new Promise((ok, no) => {
     const cb = "it" + Net.rid(), s = document.createElement("script"), end = f => x => { clearTimeout(t); delete window[cb]; s.remove(); f(x); };
@@ -25,5 +26,6 @@ const Songs = (() => {
     for (let pass = 0; pass < 2; pass++) for (const s of order) if (s.state === "waiting" || s.state === "failed") { const quick = await find(s); changed(); if (!quick) await new Promise(r => setTimeout(r, 3200)); }
   }
   return { list, load, onChange: f => changed = f, ready: () => list.filter(s => s.state === "ready"),
-    play(title, muted) { const s = list.find(x => x.title === title); if (!s || !s.url) return; player.src = s.url; player.muted = muted; player.currentTime = 0; player.play().catch(() => {}); }, stop() { player.pause(); }, player };
+    // secs: play only the first few seconds, fading out over the last one. Leave it out to hear the whole preview.
+    play(title, muted, secs) { const s = list.find(x => x.title === title); if (!s || !s.url) return; limit = secs || 0; player.volume = 1; player.src = s.url; player.muted = muted; player.currentTime = 0; player.play().catch(() => {}); }, stop() { player.pause(); }, player };
 })();
