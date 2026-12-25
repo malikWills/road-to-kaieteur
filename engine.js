@@ -220,7 +220,12 @@ class Game {
     let g = await ui.ask(p, { title: "Pick the music", text: "Everybody plays, but you get extra gold if you win.", options: genres.map(x => ({ v: x, label: x })).concat([{ v: "?", label: "Surprise me" }]) }); if (p.left) return;
     if (!genres.includes(g)) g = this.pick(genres);
     const songs = all.filter(s => s.genre === g), names = ready.map(s => s.title); let s; do s = songs[this.draw("tune " + g, songs.length)]; while (!names.includes(s.title));
-    const wrong = (key, right) => { const near = songs.map(x => x[key]), far = all.map(x => x[key]); return this.shuffle([...new Set(near)].filter(x => x !== right)).concat(this.shuffle([...new Set(far)].filter(x => x !== right && !near.includes(x)))).slice(0, 3); };
+    // Hand-picked trick answers first (see TRICKS in content.js), topped up from the same genre, then any genre.
+    const wrong = (key, right) => {
+      const fake = (key === "title" ? s.fakeTitles : s.fakeArtists) || [], k0 = x => String(x).toLowerCase().replace(/[^a-z0-9]/g, ""), used = new Set([k0(right)]), out = [];
+      for (const x of [...this.shuffle(fake), ...this.shuffle(songs.map(y => y[key])), ...this.shuffle(all.map(y => y[key]))]) { const k = k0(x); if (out.length === 3) break; if (!k || used.has(k)) continue; used.add(k); out.push(x); }
+      return out;
+    };
     const opt = key => this.shuffle([s[key], ...wrong(key, s[key])]).map(x => ({ v: x, label: x })), titles = opt("title"), artists = opt("artist");
     ui.scene("tune", { p, q: s, genre: g });
     const ans = await ui.askAll(this.live(), (x, done) => {
