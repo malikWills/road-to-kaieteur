@@ -24,9 +24,21 @@ const viewFor = id => {
   const y = people().find(p => p.id === id), p = pend.get(id);
   return { started: !!game, rate: cashSet.on ? `1 gold = ${money(cashSet.perGold)} real money` : "", you: y && { name: y.name, piece: y.piece, gold: y.gold || 0, cash: cash(y.gold || 0) }, prompt: p ? p.prompt : null, say, hostFree: !hostId };
 };
-function push(id) { const v = viewFor(id), s = JSON.stringify(v); if (last[id] !== s) { last[id] = s; seqs[id] = (seqs[id] || Math.floor(Math.random() * 1e6)) + 1; } net.send(Net.toPhone(room, id), { ...v, seq: seqs[id] }); }
+// Only one TV may run a game code. The code is saved in the browser, so a second tab or window gets the same
+// one; both would answer the phones and they'd flick between the two. The newest window wins; older ones go quiet.
+const TV = Net.rid() + Net.rid(); let tvAt = Date.now(), asleep = false;
+const hello = () => !asleep && typeof net !== "undefined" && net.send(Net.toHost(room), { t: "tv", hid: TV, at: tvAt });
+function sleepTab() {
+  if (asleep) return; asleep = true; let e = $("#asleep");
+  if (!e) { e = document.createElement("div"); e.id = "asleep"; e.innerHTML = `<div class="card"><h1>This game is open in another window</h1><p>Phones are following the newest TV window with code <b>${esc(room)}</b>. Close this one, or bring the game back here.</p><button class="next" id="wake">Use this window</button></div>`; document.body.append(e); e.querySelector("#wake").onclick = wakeTab; }
+  e.hidden = false; Songs.stop(); if (out) out.gain.value = 0; // silent while another window runs the game
+}
+function wakeTab() { asleep = false; tvAt = Date.now(); $("#asleep").hidden = true; if (out) out.gain.value = muted ? 0 : VOLUME; seqs = Object.fromEntries(Object.keys(seqs).map(k => [k, 0])); last = {}; hello(); pushAll(); }
+function push(id) { if (asleep) return; const v = viewFor(id), s = JSON.stringify(v); if (last[id] !== s) { last[id] = s; seqs[id] = (seqs[id] || Math.floor(Math.random() * 1e6)) + 1; } net.send(Net.toPhone(room, id), { ...v, seq: seqs[id], at: tvAt }); }
 const pushAll = () => Object.keys(seqs).forEach(id => { if (last[id] !== JSON.stringify(viewFor(id))) push(id); });
 const net = Net.open(Net.toHost(room), m => {
+  if (m.t === "tv") { if (m.hid !== TV && m.at > tvAt) sleepTab(); else if (m.hid !== TV && !asleep) hello(); return; }
+  if (asleep) return;
   const id = String(m.id || "").slice(0, 40); if (!id) return;
   if (m.t === "ping") { if (seqs[id] !== m.seq || !last[id] || last[id] !== JSON.stringify(viewFor(id))) push(id); }
   if (m.t === "join" && m.name && !dealing) {
@@ -39,7 +51,8 @@ const net = Net.open(Net.toHost(room), m => {
   if (m.t === "next" && id === hostId && go && m.n === nextNo) go();
   if (m.t === "ans" && id === hostId) { const p = pend.get("HOST"); if (p && p.prompt.id === m.pid) answer("HOST", m.v); push(id); }
   else if (m.t === "ans") { const p = pend.get(id); if (p && p.prompt.id === m.pid) answer(id, m.v); push(id); }
-}, n => { $("#net").textContent = n ? "Phones can connect" : "Connecting"; });
+}, n => { if (n) hello(); $("#net").textContent = n ? "Phones can connect" : "Connecting"; });
+setInterval(hello, 4000);
 const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const r = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[r]] = [a[r], a[i]]; } return a; };
 function dealt(n, used = []) { // random pieces, nobody shares until all six are out
   const got = [], all = Object.keys(PIECES); while (got.length < n) { const taken = used.concat(got), least = Math.min(...all.map(k => taken.filter(x => x === k).length)); got.push(mix(all.filter(k => taken.filter(x => x === k).length === least))[0]); } return got;

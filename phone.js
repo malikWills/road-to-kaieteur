@@ -12,7 +12,8 @@ function askRoom() {
 function connect() {
   main.innerHTML = `<h1>Finding the game</h1><p class="note">One second.</p>`;
   let since = Date.now();
-  net = Net.open(Net.toPhone(room, myId), m => { since = Date.now(); $("#off").hidden = true; if (m.seq !== seq) { seq = m.seq; view = m; if (m.you) joining = false; if (m.host) asHost = false; draw(); } }, n => { if (n) ping(); });
+  let tv = 0; // when the TV page we follow was opened. A second TV window with the same code must not fight it.
+  net = Net.open(Net.toPhone(room, myId), m => { if ((m.at || 0) < tv) return; if (m.at > tv) { tv = m.at; seq = -1; } since = Date.now(); $("#off").hidden = true; if (m.seq !== seq) { seq = m.seq; view = m; if (m.you) joining = false; if (m.host) asHost = false; draw(); } }, n => { if (n) ping(); });
   const ping = () => { net.send(Net.toHost(room), { t: "ping", id: myId, seq }); if (joining) net.send(Net.toHost(room), { t: "join", id: myId, ...choice }); if (asHost) net.send(Net.toHost(room), { t: "host", id: myId }); if (sent) net.send(Net.toHost(room), sent); };
   setInterval(() => { ping(); if (Date.now() - since > 9000) { if (view) $("#off").hidden = false; else main.innerHTML = `<h1>Still looking</h1><p class="note">Is the code <b>${esc(room)}</b>, and is the game open on the TV?</p><button class="big" onclick="location.href=location.pathname">Type a different code</button>`; } }, 2000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { seq = -1; ping(); awake(); } });
@@ -43,11 +44,14 @@ function draw() {
   }
   scrollTo(0, 0);
 }
+// Redraw only when the screen would look different, so animations don't replay on every TV update.
+const hsh = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
+function paint(html) { const k = hsh(html), f = main.firstElementChild; if (f && f.dataset.h === k) return false; main.innerHTML = html; main.firstElementChild.dataset.h = k; return true; }
 function remote() { // the host's phone moves the game along
-  main.innerHTML = `<h1>${view.next ? "Your move, boss" : view.started ? "Watch the TV" : "You're the Landlord"}</h1><p class="note">${esc(view.started ? view.say : "Your fights happen on this phone, so nobody can see what you pick. It also works as the Continue button. Start the game on the laptop.")}</p>` + (view.next ? `<button class="roll" id="nx" style="font-size:34px">Continue</button>` : pic("landlord", 230, 'style="margin:auto"'));
-  const b = $("#nx"); if (b) b.onclick = () => { net.send(Net.toHost(room), { t: "next", id: myId, n: view.next }); b.disabled = true; };
+  const fresh = paint(`<h1>${view.next ? "Your move, boss" : view.started ? "Watch the TV" : "You're the Landlord"}</h1><p class="note">${esc(view.started ? view.say : "Your fights happen on this phone, so nobody can see what you pick. It also works as the Continue button. Start the game on the laptop.")}</p>` + (view.next ? `<button class="roll" id="nx" style="font-size:34px">Continue</button>` : pic("landlord", 230, 'style="margin:auto"')));
+  const b = $("#nx"); if (b && (fresh || b.dataset.n != view.next)) { b.dataset.n = view.next; b.disabled = false; b.onclick = () => { net.send(Net.toHost(room), { t: "next", id: myId, n: view.next }); b.disabled = true; }; }
 }
-function waiting(t) { main.innerHTML = `<h1>${esc(t || (view.started ? "Watch the TV" : "You're in"))}</h1><p class="note">${esc(view.say || "")}</p>${view.rate ? `<p class="rate">${esc(view.rate)}</p>` : ""}` + (view.started ? "" : pic(y0().piece || "s", 200, 'class="mine" style="margin:auto"') + (y0().piece ? `<h1>${esc(PIECES[y0().piece].name)}</h1><p class="note">${esc(PIECES[y0().piece].power)}</p>` : `<p class="note">You'll get a random piece when the game starts. No choosing.</p><button class="big" id="chg">Change my name</button>`)); const c = $("#chg"); if (c) c.onclick = () => { choice = { name: view.you.name }; drawJoin(true); }; }
+function waiting(t) { if (!paint(`<h1>${esc(t || (view.started ? "Watch the TV" : "You're in"))}</h1><p class="note">${esc(view.say || "")}</p>${view.rate ? `<p class="rate">${esc(view.rate)}</p>` : ""}` + (view.started ? "" : pic(y0().piece || "s", 200, 'class="mine" style="margin:auto"') + (y0().piece ? `<h1>${esc(PIECES[y0().piece].name)}</h1><p class="note">${esc(PIECES[y0().piece].power)}</p>` : `<p class="note">You'll get a random piece when the game starts. No choosing.</p><button class="big" id="chg">Change my name</button>`)))) return; const c = $("#chg"); if (c) c.onclick = () => { choice = { name: view.you.name }; drawJoin(true); }; }
 function answer(p, v) { sent = { t: "ans", id: myId, pid: p.id, v }; net.send(Net.toHost(room), sent); waiting("Got it"); }
 
 function drawJoin(force) {
