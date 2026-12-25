@@ -7,7 +7,7 @@ if (!room) askRoom(); else connect();
 function askRoom() {
   main.innerHTML = `<h1>The Road to Kaieteur</h1><p class="note">Type the 4 letters on the TV.</p><input id="r" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Game code"><button class="big go">Join the game</button><p style="margin-top:auto"><a href="host.html" style="color:#fff">Hosting? Open the TV screen</a></p>`;
   const go = () => { const v = $("#r").value.trim().toUpperCase(); if (v.length === 4) { P.set("room", v); location.search = P; } };
-  $(".go").onclick = go; $("#r").onkeydown = e => e.key === "Enter" && go();
+  $(".go").onclick = go; $("#r").onkeydown = e => { if (e.key === "Enter") go(); }; // a bare `&& go()` returns false and swallows every other key
 }
 function connect() {
   main.innerHTML = `<h1>Finding the game</h1><p class="note">One second.</p>`;
