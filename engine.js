@@ -177,9 +177,8 @@ class Game {
   }
   async arrive(p) {
     const S = this.S, b = this.R.arrive[S.arrived] || 0; S.arrived++; p.done = true;
-    const first = !S.last; if (first) S.last = this.live().filter(q => !q.done).map(q => q.id);
-    this.give(p, b);
-    await this.ui.card({ icon: "falls", title: "Kaieteur!", text: `${p.name} reached the falls${b ? ` and found ${b} gold` : ""}.` + (first && S.last.length ? " Everyone else gets one last turn." : ""), party: true }, 0);
+    this.give(p, b); const left = this.live().filter(q => !q.done).length, nth = ["First", "Second", "Third"][S.arrived - 1];
+    await this.ui.card({ icon: "falls", title: "Kaieteur!", text: `${nth ? nth + " to the falls! " : ""}${p.name} made it${b ? ` and found ${b} gold` : ""}.` + (left ? ` ${left} still on the road. Keep answering on your phone: there's still gold to win.` : ""), party: true }, 0);
   }
   claimOf(pos) { // who owns the mine at pos, if they're still playing
     const S = this.S, id = (S.claims = S.claims || {})[pos], o = id && S.players.find(q => q.id === id);
@@ -215,18 +214,19 @@ class Game {
   async price(p) {
     const ui = this.ui, old = this.S.era = !this.S.era, pool = this.c.PRICES.filter(x => /19\d\d/.test(x.year) === old), q = pool[this.draw(old ? "price old" : "price new", pool.length)];
     ui.scene("price", { p, q });
-    const ans = await ui.askAll(this.live(), () => ({ title: `What did it cost in ${q.year.replace(/^A/, "a")}?`.replace("in 1940s", "in the 1940s").replace("in about", "around"), text: `${q.q}. Type your best guess in ${q.unit}. Closest wins, and going over is okay.`, number: true, unit: q.unit }));
+    const ans = await ui.askAll(this.live(), () => ({ title: `What did it cost in ${q.year.replace(/^A/, "a")}?`.replace("in 1940s", "in the 1940s").replace("in about", "around"), text: `${q.q}. Type your best guess in ${q.unit}. Closest wins ${this.R.priceWin}. Way off (double or half the real price) loses ${this.R.priceWrong}.`, number: true, unit: q.unit }));
     const list = this.live().filter(x => ans[x.id] != null).map(x => ({ p: x, v: +ans[x.id], off: Math.abs(+ans[x.id] - q.answer) })).sort((a, b) => a.off - b.off);
     const offs = [...new Set(list.map(x => x.off))];
-    list.forEach(x => { x.win = x.off === offs[0] ? this.R.priceWin : x.off === offs[1] ? this.R.priceSecond : 0; });
+    list.forEach(x => { const R = this.R, ratio = Math.max(x.v, q.answer) / Math.max(1, Math.min(x.v, q.answer)); x.win = x.off === offs[0] ? R.priceWin : x.off === offs[1] ? R.priceSecond : ratio >= R.priceWayOff ? -R.priceWrong : 0; });
     await ui.reveal("price", { p, q, list }); list.forEach(x => x.win && this.give(x.p, x.win));
   }
   async quiz(p) {
     const ui = this.ui, q = this.c.PROVERBS[this.draw("proverb", this.c.PROVERBS.length)], right = q.end, opts = this.shuffle([q.end, ...q.wrong]).map(x => ({ v: x, label: x }));
     ui.scene("proverb", { p, q, opts });
-    const ans = await ui.askAll(this.live(), () => ({ title: q.start, text: "Tap how Granny finished it.", options: opts }));
-    const wins = this.live().filter(x => ans[x.id] === right).map(x => ({ p: x, win: x === p ? this.R.rightLander : this.R.right }));
-    await ui.reveal("proverb", { p, q, opts, right, wins, ans }); wins.forEach(w => this.give(w.p, w.win));
+    const R = this.R, ans = await ui.askAll(this.live(), () => ({ title: q.start, text: `Tap how Granny finished it. Right: +${R.right} gold. Wrong: -${R.wrong}.`, options: opts }));
+    const res = this.live().filter(x => ans[x.id] != null).map(x => ({ p: x, win: ans[x.id] === right ? (x === p ? R.rightLander : R.right) : -R.wrong }));
+    const wins = res.filter(r => r.win > 0), lost = res.filter(r => r.win < 0);
+    await ui.reveal("proverb", { p, q, opts, right, wins, lost, ans }); res.forEach(r => this.give(r.p, r.win));
   }
   async tune(p) { // the player picks the genre, then everyone picks how greedy to be
     const ui = this.ui, R = this.R, all = this.c.SONGS, ready = ui.songs(), genres = [...new Set(all.map(s => s.genre))].filter(g => ready.some(s => s.genre === g));
@@ -243,11 +243,11 @@ class Game {
     const opt = key => this.shuffle([s[key], ...wrong(key, s[key])]).map(x => ({ v: x, label: x })), titles = opt("title"), artists = opt("artist");
     ui.scene("tune", { p, q: s, genre: g });
     const ans = await ui.askAll(this.live(), (x, done) => {
-      if (!done.length) return { title: this.c.TITLES.tune, text: "Listen to the TV. What do you know?", options: [{ v: "title", label: "The song", sub: `${R.tuneOne} gold` }, { v: "artist", label: "The artiste", sub: `${R.tuneOne} gold` }, { v: "both", label: "Both", sub: `${R.tuneBoth} gold, but get one wrong and you get nothing` }] };
+      if (!done.length) return { title: this.c.TITLES.tune, text: "Listen to the TV. What do you know?", options: [{ v: "title", label: "The song", sub: `Right +${R.tuneOne}, wrong -${R.tuneWrong}` }, { v: "artist", label: "The artiste", sub: `Right +${R.tuneOne}, wrong -${R.tuneWrong}` }, { v: "both", label: "Both", sub: `Both right +${R.tuneBoth}, any wrong -${R.tuneBothWrong}` }, { v: "pass", label: "No idea", sub: "Sit this one out. 0 gold" }] };
       const want = done[0] === "both" ? ["title", "artist"] : [done[0]], next = want[done.length - 1];
       return next && { title: next === "title" ? "Which song?" : "Which artiste?", text: g, options: next === "title" ? titles : artists };
     }, true);
-    const list = this.live().filter(x => ans[x.id]).map(x => { const [m, ...v] = ans[x.id], ok = (m === "both" ? ["title", "artist"] : [m]).every((k, i) => v[i] === s[k]); return { p: x, guess: v.join(", "), win: ok ? (m === "both" ? R.tuneBoth : R.tuneOne) + (x === p ? R.tunePicker : 0) : 0 }; }).sort((a, b) => b.win - a.win);
+    const list = this.live().filter(x => ans[x.id]).map(x => { const [m, ...v] = ans[x.id]; if (m === "pass") return { p: x, guess: "Sat it out", win: 0 }; const ok = (m === "both" ? ["title", "artist"] : [m]).every((k, i) => v[i] === s[k]); return { p: x, guess: v.join(", "), win: ok ? (m === "both" ? R.tuneBoth : R.tuneOne) + (x === p ? R.tunePicker : 0) : -(m === "both" ? R.tuneBothWrong : R.tuneWrong) }; }).sort((a, b) => b.win - a.win);
     await ui.reveal("tune", { p, q: s, list }); list.forEach(w => w.win && this.give(w.p, w.win));
   }
   async market(p) {

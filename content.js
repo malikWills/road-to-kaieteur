@@ -376,7 +376,7 @@ const SONGS = Object.entries(GENRES).flatMap(([genre, list]) => list.map(s => ({
 const MONEY = {
   on: true,
   symbol: "G$",
-  perGold: 60,     // Guyana dollars for each piece of gold. In test games the middle player ended with 15,000 to 25,000
+  perGold: 60,     // Guyana dollars for each piece of gold. In simulated games an average player ends with about 17,000; a sharp one 35,000 or more
   most: 125000,    // the most you'll pay in total. If gold adds up to more, everyone's payout shrinks equally
   roundTo: 100,    // payouts at the end are rounded to the nearest this much
 };
@@ -384,10 +384,11 @@ const MONEY = {
 // How much gold things are worth.
 const RULES = {
   startGold: 50, mine: 20, steal: 15,
-  potGold: 40, potPepperpot: 20, potHigue: -20,
-  priceWin: 30, priceSecond: 15,
-  right: 15, rightLander: 30,
-  tuneOne: 15, tuneBoth: 40, tunePicker: 10, // song or artiste, both, and extra for whoever picked the genre
+  // Knowing things pays well, and guessing wrong costs. Gold never goes below 0.
+  potGold: 40, potPepperpot: 10, potHigue: -30,
+  priceWin: 40, priceSecond: 20, priceWrong: 20, priceWayOff: 2, // way off: double or half the real price, or worse
+  right: 25, rightLander: 40, wrong: 15, // Granny's sayings: right, right when it's your space, wrong
+  tuneOne: 20, tuneBoth: 50, tunePicker: 10, tuneWrong: 10, tuneBothWrong: 25, // song or artiste, both, bonus for whoever picked the genre, and what a wrong guess costs
   tuneClip: 12, // seconds of the song they hear before it fades out (Apple's previews are 30 seconds at most)
   bandPay: 10, candle: 30, policeFine: 10, spoon: 10, spoonRest: 4, bacooMax: 17, 
   arrive: [50, 30, 20],

@@ -22,7 +22,8 @@ const money = x => cashSet.symbol + nice(x);
 const viewFor = id => {
   if (id === hostId) { const p = pend.get("HOST"); return { started: !!game, host: game ? game.S.host : { won: 0, lost: 0 }, next: go ? nextNo : 0, prompt: p ? p.prompt : null, say }; }
   const y = people().find(p => p.id === id), p = pend.get(id);
-  return { started: !!game, rate: cashSet.on ? `1 gold = ${money(cashSet.perGold)} real money` : "", you: y && { name: y.name, piece: y.piece, gold: y.gold || 0, cash: cash(y.gold || 0) }, prompt: p ? p.prompt : null, say, hostFree: !hostId };
+  const road = y && game ? { pos: y.pos, last: LAST, done: y.done, rank: 1 + people().filter(q => q.pos > y.pos).length, of: people().length } : null;
+  return { started: !!game, rate: cashSet.on ? `1 gold = ${money(cashSet.perGold)} real money` : "", you: y && { name: y.name, piece: y.piece, gold: y.gold || 0, cash: cash(y.gold || 0), road }, prompt: p ? p.prompt : null, say, hostFree: !hostId };
 };
 // Only one TV may run a game code. The code is saved in the browser, so a second tab or window gets the same
 // one; both would answer the phones and they'd flick between the two. The newest window wins; older ones go quiet.
@@ -122,16 +123,17 @@ const winners = w => w.length ? `<p style="margin-top:.7em">${w.map(x => `<b>${e
 const optGrid = (opts, right) => `<div class="opts">${opts.map(o => `<div class="opt ${right == null ? "" : o.v === right ? "yes" : "no"}">${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>`).join("")}</div>`;
 const candles = (n, lit) => `<div class="candles">${[...Array(n).keys()].map(i => `<div class="${i === lit ? "lit" : ""}"><i></i>${i + 1}</div>`).join("")}</div>`;
 const VS = (s, mid) => `<div class="vs"><div class="${s.w === 1 ? "win" : ""}">${pic(s.p.piece)}<b>${esc(s.p.name)}</b></div><div class="mid">${mid}</div><div class="${s.w === 2 ? "win" : ""}">${pic("landlord")}<b>${esc(HOST_NAME)}</b></div></div>`;
+const tone = n => n > 0 ? "w" : n < 0 ? "l" : "", signed = n => n > 0 ? "+" + n : n < 0 ? "-" + -n : "";
 const NEWSTAG = `<div class="newstag">Breaking news</div>`;
 const SCENES = {
   choice: ({ title, text, opts }) => `${NEWSTAG}<h1>${esc(title)}</h1><p>${esc(text)}</p>${optGrid(opts)}`,
   stakes: ({ p }) => `<h1>Rent is due</h1>${VS({ p }, `<div class="tally">vs</div>`)}<p>${esc(p.name)}, will you play or pay?</p>`,
   hand: s => `<h1>Which hand?</h1>${VS(s, `<div class="hands"><div class="${s.open === "l" ? "gold" : ""}">${s.open === "l" ? pic("g") : "Left"}</div><div class="${s.open === "r" ? "gold" : ""}">${s.open === "r" ? pic("g") : "Right"}</div></div>`)}<p>${s.line ? `<b>${esc(s.line)}</b>` : s.wait ? `${esc(HOST_NAME)} is hiding the gold. No peeping.` : `${esc(s.p.name)}, pick a hand on your phone.`}</p>`,
   pot: ({ p }) => `<h1>Pick a pot</h1><p>${esc(p.name)}, one has gold, one has pepperpot and one has Ol' Higue.</p><div class="pots">${[1, 2, 3].map(i => `<div>${pic("p")}${i}</div>`).join("")}</div>`,
-  price: ({ q }) => `<h1>${esc(TITLES.price)}</h1><div class="year">${esc(q.year)}</div><p style="font-size:1.8em"><b>${esc(q.q)}</b></p><ol class="how"><li>Think back to ${esc(q.year.replace(/^A/, "a"))}. What did it cost in Guyana?</li><li>Type your guess on your phone, in <b>${esc(q.unit)}</b>.</li><li>Closest gets <b>${RULES.priceWin} gold</b>. Second closest gets <b>${RULES.priceSecond}</b>. Going over is okay.</li></ol>`,
-  proverb: ({ q, opts }) => `<div class="newstag gran">${esc(TITLES.proverb)}</div><h1>${esc(q.start)}</h1><p>Pick how it ends on your phone.</p>${optGrid(opts)}`,
+  price: ({ q }) => `<h1>${esc(TITLES.price)}</h1><div class="year">${esc(q.year)}</div><p style="font-size:1.8em"><b>${esc(q.q)}</b></p><ol class="how"><li>Think back to ${esc(q.year.replace(/^A/, "a"))}. What did it cost in Guyana?</li><li>Type your guess on your phone, in <b>${esc(q.unit)}</b>.</li><li>Closest gets <b>${RULES.priceWin} gold</b>. Second closest gets <b>${RULES.priceSecond}</b>. Way off (double or half the real price) <b>loses ${RULES.priceWrong}</b>.</li></ol>`,
+  proverb: ({ q, opts }) => `<div class="newstag gran">${esc(TITLES.proverb)}</div><h1>${esc(q.start)}</h1><p>Pick how it ends on your phone. Right <b>+${RULES.right}</b>, wrong <b>-${RULES.wrong}</b>.</p>${optGrid(opts)}`,
   genre: ({ p, genres }) => `<h1>Pick the music</h1><p>${esc(p.name)} chooses for everybody.</p><div class="opts">${genres.map(g => `<div class="opt">${esc(g)}</div>`).join("")}</div>`,
-  tune: ({ genre }) => `<h1>"${esc(TITLES.tune)}"</h1><p><b>${esc(genre)}</b></p><div class="stakes3"><div>Song<b>${RULES.tuneOne}</b></div><div>Artiste<b>${RULES.tuneOne}</b></div><div>Both<b>${RULES.tuneBoth}</b></div></div><p>Go for both and get one wrong, and you get nothing.</p><button class="next again">Play it again</button>`,
+  tune: ({ genre }) => `<h1>"${esc(TITLES.tune)}"</h1><p><b>${esc(genre)}</b></p><div class="stakes3"><div>Song<b>${RULES.tuneOne}</b></div><div>Artiste<b>${RULES.tuneOne}</b></div><div>Both<b>${RULES.tuneBoth}</b></div></div><p>Wrong answers cost gold: <b>-${RULES.tuneWrong}</b>, or <b>-${RULES.tuneBothWrong}</b> if you went for both. Not sure? Sit it out.</p><button class="next again">Play it again</button>`,
   market: ({ p, half }) => `<h1>The shop</h1><p>${esc(p.name)} can spend gold to get help${half ? ", at half price" : ""}. One thing only.</p><div class="opts">${Object.values(SHOP).map(s => `<div class="opt">${s.name}, ${s.cost / (half ? 2 : 1)} gold<small>${s.sub}</small></div>`).join("")}</div>`,
   blackout: ({ n }) => `<h1>Blackout!</h1><p>Pick a candle on your phone. Only one will light.</p>${candles(n)}`,
   claim: ({ p, cost, toll }) => `<h1>Stake a claim?</h1><p>${esc(p.name)} can buy this mine for <b>${cost} gold</b>.</p><p>After that, anybody else who lands here pays ${esc(p.name)} <b>${toll} gold</b>.</p>`,
@@ -193,9 +195,9 @@ const ui = {
     if (k === "pot") {
       const T = { gold: `${a.p.name} found the gold!`, pepperpot: "Pepperpot! And bread too.", higue: "Ol' Higue was in there, vex." }, I = { gold: "g", pepperpot: "p", higue: "higue" }, N = { gold: RULES.potGold, pepperpot: RULES.potPepperpot, higue: RULES.potHigue };
       h = `<h1>${esc(T[a.got])}</h1><div class="pots">${a.inside.map((x, i) => `<div class="${i === a.chosen ? "hit" : "miss"}">${pic(I[x])}${i + 1}</div>`).join("")}</div><div class="amount ${N[a.got] < 0 ? "bad" : ""}">${N[a.got] > 0 ? "+" : ""}${N[a.got]}</div>`;
-    } else if (k === "price") h = `<h1><span id="roll">${a.q.answer.toLocaleString()}</span> ${esc(a.q.unit)}</h1><p>${esc(a.q.q)}, <b>${esc(a.q.year)}</b></p><div class="guess">${a.list.map(x => `<span class="${x.win ? "w" : ""}">${esc(x.p.name)}</span><span>${x.v.toLocaleString()}</span><span class="w">${x.win ? "+" + x.win : ""}</span>`).join("")}</div><p class="src">Source: ${esc(a.q.src)}</p>`;
-    else if (k === "proverb") h = `<h1>${esc(a.q.start.replace("...", ""))} ${esc(a.q.end)}</h1><p>${esc(a.q.means)}</p>${optGrid(a.opts, a.right)}${winners(a.wins)}`;
-    else if (k === "tune") h = `<h1>${esc(a.q.title)}</h1><p style="font-size:1.8em"><b>${esc(a.q.artist)}</b></p><div class="guess">${a.list.map(x => `<span class="${x.win ? "w" : ""}">${esc(x.p.name)}</span><span>${esc(x.guess)}</span><span class="w">${x.win ? "+" + x.win : ""}</span>`).join("")}</div>${a.list.some(x => x.win) ? "" : `<p style="margin-top:.7em">Nobody got it. Better luck next time.</p>`}`;
+    } else if (k === "price") h = `<h1><span id="roll">${a.q.answer.toLocaleString()}</span> ${esc(a.q.unit)}</h1><p>${esc(a.q.q)}, <b>${esc(a.q.year)}</b></p><div class="guess">${a.list.map(x => `<span class="${tone(x.win)}">${esc(x.p.name)}</span><span>${x.v.toLocaleString()}</span><span class="${tone(x.win)}">${signed(x.win)}</span>`).join("")}</div><p class="src">Source: ${esc(a.q.src)}</p>`;
+    else if (k === "proverb") h = `<h1>${esc(a.q.start.replace("...", ""))} ${esc(a.q.end)}</h1><p>${esc(a.q.means)}</p>${optGrid(a.opts, a.right)}${winners(a.wins)}${a.lost && a.lost.length ? `<p class="lost">Wrong: ${a.lost.map(x => `<b>${esc(x.p.name)}</b> -${-x.win}`).join(", ")}</p>` : ""}`;
+    else if (k === "tune") h = `<h1>${esc(a.q.title)}</h1><p style="font-size:1.8em"><b>${esc(a.q.artist)}</b></p><div class="guess">${a.list.map(x => `<span class="${tone(x.win)}">${esc(x.p.name)}</span><span>${esc(x.guess)}</span><span class="${tone(x.win)}">${signed(x.win)}</span>`).join("")}</div>${a.list.some(x => x.win > 0) ? "" : `<p style="margin-top:.7em">Nobody got it. Better luck next time.</p>`}`;
     else if (k === "blackout") h = `<h1>Candle ${a.lit + 1} lights up!</h1>${candles(a.n, a.lit)}<p>${a.wins.map(w => esc(w.name)).join(" and ")} ${a.wins.length > 1 ? "each find" : "finds"} ${a.gold} gold in the dark.</p>`;
     stage(`<div class="card ${k === "blackout" ? "dark" : ""}">${h}${NEXT}</div>`); if (k === "price") numberRoll($("#roll"), a.q.answer, 900); lastDrawn = null; setSay("Look at the TV."); const ag = $("#stage .again"); if (ag) ag.onclick = () => Songs.play(a.q.title, muted, RULES.tuneClip); await cont(0); Songs.stop(); scene = null; stage("");
   },
@@ -251,7 +253,7 @@ async function howTo() { // short pages the host talks over. Nothing moves until
     { title: "The spaces", html: legend },
     { icon: "g", title: "Mining claims", text: `Land on a gold mine and you dig ${RULES.mine} gold. Pay ${RULES.claimCost} more to stake a claim on it. After that, anybody else who lands there pays you ${RULES.toll}.` },
     { icon: "landlord", title: HOST_NAME, text: `Land on his house, or get too rich, and he comes for you. Guess which hand hides the gold, or pay ${RULES.rent} rent and run.` },
-    { icon: "falls", title: "The finish", text: `The first three to reach the falls get ${RULES.arrive.join(", ")} gold. When the first one arrives, everybody else gets one last turn. Then the richest wins.` },
+    { icon: "falls", title: "The finish", text: `The first three to reach the falls get ${RULES.arrive.join(", ")} gold. Everybody keeps going until they all get there. Then the richest wins.` },
   ];
   for (const [i, pg] of pages.entries()) {
     stage(`<div class="card ${pg.icon ? "has" : ""} ${pg.html ? "wide" : ""}">${pg.icon ? pic(pg.icon, 100, 'class="hero"') : ""}<h1>${esc(pg.title)}</h1>${pg.text ? `<p>${esc(pg.text)}</p>` : pg.html}<p class="src">How to play, ${i + 1} of ${pages.length}</p>${NEXT}</div>`);
@@ -298,12 +300,12 @@ $("#start").onclick = () => {
   if (dealing) return; audioOn(); Music.start(); dealing = true; $("#lobby").hidden = true;
   howTo().then(choosePieces).then(() => { dealing = false; stage(""); begin(Game.fresh(seats, CONTENT)); }).catch(e => { console.error(e); ui.toast("Something broke. Reload this page."); });
 };
-// lobby money settings. From test games: players average 190 gold each if nobody knows the answers, 475 if everybody does
+// lobby money settings. From simulated games: players average about 70 gold each if nobody knows the answers, 600 if everybody does
 function cashUI(typing) {
   document.querySelectorAll(".sym").forEach(e => e.textContent = cashSet.symbol); $("#m-on").checked = cashSet.on;
   if (!typing) { $("#m-per").value = cashSet.perGold; $("#m-most").value = cashSet.most; } $("#m-per").disabled = $("#m-most").disabled = !cashSet.on;
   const n = Math.max(seats.length, FAMILY.length, 2), f = g => money(Math.round(Math.min(cashSet.most, n * g * cashSet.perGold)));
-  $("#m-est").textContent = cashSet.on ? `Likely ${f(190)} to ${f(475)} in total for ${n} players` : ""; store.set("rtk-money-gy", JSON.stringify(cashSet));
+  $("#m-est").textContent = cashSet.on ? `Likely ${f(70)} to ${f(600)} in total for ${n} players` : ""; store.set("rtk-money-gy", JSON.stringify(cashSet));
 }
 $("#m-on").onchange = e => { cashSet.on = e.target.checked; cashUI(); };
 for (const [id, k] of [["#m-per", "perGold"], ["#m-most", "most"]]) $(id).oninput = e => { const v = parseFloat(e.target.value.replace(/,/g, "")); if (v >= 0) { cashSet[k] = v; cashUI(true); } };

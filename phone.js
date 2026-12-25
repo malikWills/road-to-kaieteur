@@ -25,7 +25,9 @@ document.addEventListener("pointerdown", e => { audioOn(); const b = e.target.cl
 function draw() {
   const y = view.host ? { name: HOST_NAME, piece: "landlord", gold: view.host.won - view.host.lost } : view.you;
   if (!y) return drawJoin();
-  $("#top").hidden = false; $("#top").innerHTML = pic(y.piece || "s", 46) + `<b>${esc(y.name)}</b><span class="purse">${view.started ? y.gold + " gold" : ""}${view.started && y.cash ? `<em>${esc(y.cash)}</em>` : ""}</span>`;
+  const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"), r = y.road;
+  const where = !r ? "" : r.done ? "At Kaieteur Falls!" : `Space ${r.pos} of ${r.last}, ${nth(r.rank)} of ${r.of}`;
+  $("#top").hidden = false; $("#top").innerHTML = pic(y.piece || "s", 46) + `<div class="whoami"><b>${esc(y.name)}</b>${where ? `<small>${where}</small>` : ""}</div><span class="purse">${view.started ? y.gold + " gold" : ""}${view.started && y.cash ? `<em>${esc(y.cash)}</em>` : ""}</span>`;
   const p = view.prompt;
   if (p && sent && sent.pid === p.id) return waiting("Got it");
   sent = null;
