@@ -333,5 +333,9 @@ $("#h-rem").onclick = () => {
   dlg.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const p = game.S.players.find(x => x.id === b.dataset.r); p.left = true; if (pend.has(p.id)) answer(p.id, null); ui.refresh(); dlg.close(); });
 };
 $("#h-mute").onclick = e => { muted = !muted; Songs.player.muted = muted; audioOn(); out.gain.value = muted ? 0 : VOLUME; e.target.textContent = muted ? "Unmute" : "Mute"; };
-$("#h-full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+// Full screen: in the lobby, on the side panel during play, or press F at any time (including the intro and piece picking)
+const fullScreen = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+const fullLabel = () => { const t = document.fullscreenElement ? "Exit full screen" : "Full screen"; $("#h-full").textContent = t; $("#l-full").textContent = t; };
+$("#h-full").onclick = $("#l-full").onclick = fullScreen; document.addEventListener("fullscreenchange", fullLabel);
+addEventListener("keydown", e => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !$("#dlg").open) fullScreen(); });
 $("#h-end").onclick = () => { open(`<h2>End the game now?</h2><p>The player with the most gold wins. This turn will finish first.</p><button id="ye">End after this turn</button>`); $("#ye").onclick = () => { game.S.last = []; dlg.close(); ui.toast("Last turn!"); }; };
