@@ -101,9 +101,11 @@ const cardSound = c => {
 
 /* ---------- what the rules ask the TV to do ---------- */
 let revealNow = null, dealing = false;
-const MOOD = { tune: "off", blackout: "off", hand: "tense", stakes: "tense", price: "think", proverb: "think", pot: "think" };
+// Music: the lobby tune before the game only. Once Start is pressed it's quiet, apart from short moods for
+// the Landlord's fights and while everybody is thinking.
+const MOOD = { hand: "tense", stakes: "tense", price: "think", proverb: "think", pot: "think", claim: "think" };
 let lastDrawn = null;
-const stage = html => { const n = scene === "blackout"; Music.set(!game && !dealing ? "lobby" : MOOD[scene] || "game"); $("#stage").className = n ? "night" : ""; map.night && map.night(n); $("#stage").innerHTML = html; };
+const stage = html => { const n = scene === "blackout"; Music.set(!game && !dealing ? "lobby" : MOOD[scene] || "off"); $("#stage").className = (n ? "night" : "") + (dealing ? " full" : ""); map.night && map.night(n); $("#stage").innerHTML = html; };
 // Every pause waits for the host: Continue on the TV, Space/Enter, or the host's phone. ms is only used
 // to auto-advance in test runs (?speed=N, or a table of only computer players).
 const cont = ms => new Promise(r => {
@@ -132,6 +134,7 @@ const SCENES = {
   tune: ({ genre }) => `<h1>"${esc(TITLES.tune)}"</h1><p><b>${esc(genre)}</b></p><div class="stakes3"><div>Song<b>${RULES.tuneOne}</b></div><div>Artiste<b>${RULES.tuneOne}</b></div><div>Both<b>${RULES.tuneBoth}</b></div></div><p>Go for both and get one wrong, and you get nothing.</p><button class="next again">Play it again</button>`,
   market: ({ p, half }) => `<h1>The shop</h1><p>${esc(p.name)} can spend gold to get help${half ? ", at half price" : ""}. One thing only.</p><div class="opts">${Object.values(SHOP).map(s => `<div class="opt">${s.name}, ${s.cost / (half ? 2 : 1)} gold<small>${s.sub}</small></div>`).join("")}</div>`,
   blackout: ({ n }) => `<h1>Blackout!</h1><p>Pick a candle on your phone. Only one will light.</p>${candles(n)}`,
+  claim: ({ p, cost, toll }) => `<h1>Stake a claim?</h1><p>${esc(p.name)} can buy this mine for <b>${cost} gold</b>.</p><p>After that, anybody else who lands here pays ${esc(p.name)} <b>${toll} gold</b>.</p>`,
 };
 let sceneArgs;
 function drawScene(ans) {
@@ -139,14 +142,16 @@ function drawScene(ans) {
   const r = $(".rev"); if (r) r.onclick = () => revealNow && revealNow();
   const a = $(".again"); if (a) a.onclick = () => Songs.play(sceneArgs.q.title, muted, RULES.tuneClip);
 }
-const HEAD = { pot: "p", price: "c", proverb: "v", tune: "t", genre: "t", choice: "news", market: "m" };
+const HEAD = { pot: "p", price: "c", proverb: "v", tune: "t", genre: "t", choice: "news", market: "m", claim: "g" };
+const KINDS = { g: "#B8860B", p: "#A8341A", c: "#13808f", v: "#6A48BE", t: "#CF2F7B", n: "#E07B1A", s: "#1C1C24", m: "#1F74C9", l: "#C81E3A" }; // space colours on the map
+const minesOf = id => game ? Object.values(game.S.claims || {}).filter(x => x === id).length : 0;
 let map; // 3D if the laptop can do it, flat drawing if not
-try { if (new URLSearchParams(location.search).has("flat")) throw 0; map = World3D($("#world"), $("#labels"), { BOARD, LAST, TOWNS, PLACES: PLACE_NAMES, ART, KIND: { g: "#B8860B", p: "#A8341A", c: "#13808f", v: "#6A48BE", t: "#CF2F7B", s: "#1C1C24", m: "#1F74C9", l: "#C81E3A" } }); }
+try { if (new URLSearchParams(location.search).has("flat")) throw 0; map = World3D($("#world"), $("#labels"), { BOARD, LAST, TOWNS, PLACES: PLACE_NAMES, ART, KIND: KINDS }); }
 catch (e) { if (e) console.error(e); $("#world").hidden = true; map = flatBoard(); $("#board").style.display = "none"; }
 const ui = {
   pause: ms => cont(ms),
   async spot(pos, p) { if (!map.spot) return; map.night(.72); map.spot(pos); Sfx.spooky(); await sleep(3200 / speed); map.look("follow", p.id); map.night(0); },
-  async place(p) { const e = $("#where"); e.textContent = PLACE_NAMES[p.pos]; e.hidden = false; Sfx.pop(); await sleep(1100 / speed); },
+  async place(p) { const e = $("#where"), o = game.claimOf(p.pos); e.textContent = PLACE_NAMES[p.pos] + (o ? `, ${o.id === p.id ? "your" : o.name + "'s"} mine` : ""); e.hidden = false; Sfx.pop(); await sleep(1100 / speed); },
   async askHost(pr) { setSay(`Waiting for ${HOST_NAME}.`); if (!hostId) setSay(`${HOST_NAME}: press ${pr.options.map((o, i) => `${i + 1} for ${o.label.toLowerCase()}`).join(", ")}.`); return waitFor(HOST, pr); },
   save() { store.set("rtk-save", JSON.stringify({ at: Date.now(), S: game.S })); },
   songs: () => Songs.ready(),
@@ -156,7 +161,7 @@ const ui = {
     const r = game.ranking(), box = $("#scores"); box.className = r.length > 8 ? "many" : "";
     const pops = [...box.querySelectorAll(".pop")].map(e => [e.parentNode.dataset.id, e]);
     const was = {}; box.querySelectorAll(".row").forEach(e => was[e.dataset.id] = e.getBoundingClientRect().top);
-    box.innerHTML = r.map(p => `<div class="row ${p.id === activeId ? "on" : ""}" data-id="${p.id}" style="--c:${p.color}">${pic(p.piece)}<div><b>${esc(p.name)}</b><small>${p.done ? "At the falls" : p.skip ? (p.why === "ride" ? 'Ride coming "just now"' : "Explaining to Auntie") : [p.ticket && "Bus ticket", p.broom && "Broom"].filter(Boolean).join(", ") || PIECES[p.piece].name}</small></div><span class="sign">${signOf(shown[p.id] ?? p.gold)}</span></div>`).join("");
+    box.innerHTML = r.map(p => `<div class="row ${p.id === activeId ? "on" : ""}" data-id="${p.id}" style="--c:${p.color}">${pic(p.piece)}<div><b>${esc(p.name)}</b><small>${p.done ? "At the falls" : p.skip ? (p.why === "ride" ? 'Ride coming "just now"' : "Explaining to Auntie") : [minesOf(p.id) && `${minesOf(p.id)} mine${minesOf(p.id) > 1 ? "s" : ""}`, p.ticket && "Bus ticket", p.broom && "Broom"].filter(Boolean).join(", ") || PIECES[p.piece].name}</small></div><span class="sign">${signOf(shown[p.id] ?? p.gold)}</span></div>`).join("");
     if (!calm) box.querySelectorAll(".row").forEach(e => { const d = was[e.dataset.id] - e.getBoundingClientRect().top; if (Math.abs(d) > 2) e.animate?.([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3,1.4,.5,1)" }); });
     countUp();
     $("#rent").innerHTML = `${pic("landlord")}<div><b>${esc(HOST_NAME)}</b><small>won ${game.S.host.wins}, lost ${game.S.host.losses}</small></div><span class="sign">${game.S.host.won - game.S.host.lost}${cashSet.on ? `<em>${cash(game.S.host.won - game.S.host.lost)}</em>` : ""}</span>`;
@@ -236,18 +241,63 @@ async function intro() { // a look at the whole road before the first roll
   const e = document.createElement("div"); e.id = "title"; e.className = "sign"; e.textContent = "Merry Christmas! Next stop, Kaieteur"; document.body.append(e); setSay("Here's the road."); map.look && map.look("over"); Sfx.rooster(.2); Sfx.whoosh(); await cont(6500); e.remove();
 }
 function begin(S) { audioOn(); Music.start(); $("#lobby").hidden = true; $("#table").hidden = false; if (!S.host) S.host = { won: 0, lost: 0, wins: 0, losses: 0 }; if (map.flat) $("#board").style.display = ""; if (map.rail) map.rail(.24); game = new Game(ui, CONTENT, S); ui.refresh(); pushAll(); intro().then(() => game.run()).catch(e => { console.error(e); ui.toast("Something broke. Reload this page and press Resume."); }); try { navigator.wakeLock.request("screen").catch(() => {}); } catch {} }
-async function dealPieces() { // nobody picks: the TV spins and hands them out
-  dealing = true; $("#lobby").hidden = true; const got = dealt(seats.length), all = Object.keys(PIECES); seats.forEach(p => p.piece = null);
-  stage(`<div class="card dealcard"><h1>Who gets what?</h1><p>No choosing and no trading. Take what you get.</p><div class="deal" style="grid-template-columns:repeat(${Math.min(6, seats.length)},auto)">${seats.map(p => `<div class="slot" style="--c:${p.color}"><b>${esc(p.name)}</b>${pic("s")}<strong>?</strong><small></small></div>`).join("")}</div><button class="next" hidden>Continue</button></div>`); $("#stage").classList.add("full"); say = "Watch the TV. You're about to get your piece."; pushAll();
-  Sfx.drumroll(.9); await sleep(1000 / speed); const slots = [...document.querySelectorAll(".slot")];
-  for (let i = 0; i < seats.length; i++) {
-    const e = slots[i], im = e.querySelector("img"); e.classList.add("spin"); const n = speed > 4 ? 2 : 13 + i;
-    for (let k = 0; k < n; k++) { im.src = `img/${all[(k + i) % all.length]}.webp`; Sfx.slot(k); await sleep((55 + k * k * .9) / speed); }
-    seats[i].piece = got[i]; im.src = `img/${got[i]}.webp`; e.className = "slot got"; e.querySelector("strong").textContent = PIECES[got[i]].name; e.querySelector("small").textContent = PIECES[got[i]].power; VOICE[got[i]](); pushAll(); await sleep(1150 / speed);
+/* ---------- before the first roll: how to play, then everybody picks a piece ---------- */
+async function howTo() { // short pages the host talks over. Nothing moves until Continue.
+  const SPACES = [["g", "Gold mine", "Dig gold. Stake a claim and others pay you."], ["p", "Pick a pot", "Gold, pepperpot or Ol' Higue."], ["c", TITLES.price, "Everybody guesses an old price."], ["v", TITLES.proverb, "Everybody finishes Granny's saying."], ["t", TITLES.tune, "Everybody names the song."], ["n", "Breaking news", "Something just happened to you."], ["s", "Surprise", "Could be good. Could be very bad."], ["m", "The shop", "Spend gold on help."], ["l", HOST_NAME, "You walked past his house. Fight or pay."]];
+  const legend = `<div class="legend">${SPACES.map(([k, n, d]) => `<div><span class="dot" style="background:${KINDS[k]}"><svg viewBox="0 0 100 100">${ART[k]}</svg></span><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join("")}</div>`;
+  const pages = [
+    { icon: "falls", title: "The Road to Kaieteur", text: `Race from Stabroek Market to Kaieteur Falls. The richest player wins, not the first one there. Everybody starts with ${RULES.startGold} gold.` },
+    { icon: "minibus", title: "Your turn", text: "Roll on your phone and move. Whatever you land on happens to you. Some questions are for everybody, so keep your phone close." },
+    { title: "The spaces", html: legend },
+    { icon: "g", title: "Mining claims", text: `Land on a gold mine and you dig ${RULES.mine} gold. Pay ${RULES.claimCost} more to stake a claim on it. After that, anybody else who lands there pays you ${RULES.toll}.` },
+    { icon: "landlord", title: HOST_NAME, text: `Land on his house, or get too rich, and he comes for you. Guess which hand hides the gold, or pay ${RULES.rent} rent and run.` },
+    { icon: "falls", title: "The finish", text: `The first three to reach the falls get ${RULES.arrive.join(", ")} gold. When the first one arrives, everybody else gets one last turn. Then the richest wins.` },
+  ];
+  for (const [i, pg] of pages.entries()) {
+    stage(`<div class="card ${pg.icon ? "has" : ""} ${pg.html ? "wide" : ""}">${pg.icon ? pic(pg.icon, 100, 'class="hero"') : ""}<h1>${esc(pg.title)}</h1>${pg.text ? `<p>${esc(pg.text)}</p>` : pg.html}<p class="src">How to play, ${i + 1} of ${pages.length}</p>${NEXT}</div>`);
+    say = "Watch the TV. The host is explaining the game."; pushAll(); Sfx.pop(); await cont(0);
   }
-  $("#stage .next").hidden = false; say = "This is your piece."; pushAll(); await cont(0); stage(""); $("#stage").classList.remove("full"); dealing = false;
 }
-$("#start").onclick = () => { if (dealing) return; audioOn(); Music.start(); dealPieces().then(() => begin(Game.fresh(seats, CONTENT))); };
+const pieceGrid = avail => `<div class="pgrid">${Object.keys(PIECES).map(k => { const who = seats.filter(x => x.piece === k).map(x => esc(x.name)).join(", "); return `<div class="pk ${avail && !avail.includes(k) ? "off" : ""}">${pic(k, 90)}<b>${esc(PIECES[k].name)}</b><small>${esc(PIECES[k].power)}</small>${who ? `<em>${who}</em>` : ""}</div>`; }).join("")}</div>`;
+const freePieces = () => { // each piece once until all six are taken, then they open up again
+  const all = Object.keys(PIECES), taken = seats.filter(x => x.piece).map(x => x.piece), n = k => taken.filter(x => x === k).length, least = Math.min(...all.map(n));
+  return all.filter(k => n(k) === least);
+};
+const die = () => 1 + crypto.getRandomValues(new Uint32Array(1))[0] % 6;
+async function choosePieces() {
+  seats.forEach(p => p.piece = null);
+  // 1. meet the pieces, so the host can explain them
+  stage(`<div class="card wide"><h1>Meet the pieces</h1><p>Every piece has a power. You'll pick yours soon, highest roll first.</p>${pieceGrid()}${NEXT}</div>`);
+  say = "Meet the pieces. Look at the TV."; pushAll(); await cont(0);
+  // 2. everybody rolls. Ties roll again among themselves.
+  const rolls = {}, order = []; let shown = ""; // update in place as rolls come in, without replaying the pop-in
+  const board = msg => { stage(`<div class="card wide ${shown === msg ? "still" : ""}"><h1>Roll for first pick</h1><p>${msg}</p><div class="rolls">${seats.map(p => `<div style="--c:${p.color}"><b>${esc(p.name)}</b><span class="sign">${rolls[p.id] ? rolls[p.id].join(" → ") : "…"}</span></div>`).join("")}</div></div>`); shown = msg; };
+  async function rollOff(group, again) {
+    const msg = again ? `It's a tie! ${group.map(p => esc(p.name)).join(" and ")}, roll again.` : "Everybody, tap Roll on your phone. Highest roll picks first.";
+    board(msg); setSay(again ? "Tie! Roll again." : "Everybody, roll for first pick."); const got = {};
+    await Promise.all(group.map(p => waitFor(p, { roll: true, title: again ? "Tie! Roll again" : "Roll for first pick", text: "Highest roll picks their piece first.", options: [{ v: "roll", label: "Roll" }] })
+      .then(() => { const n = die(); got[p.id] = n; (rolls[p.id] = rolls[p.id] || []).push(n); Sfx.dice(); board(msg); })));
+    await sleep(900 / speed);
+    for (const v of [...new Set(Object.values(got))].sort((a, b) => b - a)) { const tied = group.filter(p => got[p.id] === v); if (tied.length === 1) order.push(tied[0]); else await rollOff(tied, true); }
+  }
+  await rollOff(seats, false);
+  stage(`<div class="card"><h1>Picking order</h1><ol class="order">${order.map(p => `<li style="--c:${p.color}"><b>${esc(p.name)}</b> rolled ${rolls[p.id].join(" → ")}</li>`).join("")}</ol>${NEXT}</div>`);
+  setSay("Here's the picking order."); Sfx.fanfare(); await cont(0);
+  // 3. pick in that order
+  for (const [i, p] of order.entries()) {
+    const avail = freePieces();
+    stage(`<div class="card wide"><h1>${esc(p.name)}, pick your piece</h1><p>Pick ${i + 1} of ${order.length}. Choose on your phone.</p>${pieceGrid(avail)}</div>`); setSay(`${p.name} is picking.`);
+    const v = await waitFor(p, { title: "Pick your piece", text: "Tap the one you want. Its power is under the name.", options: avail.map(k => ({ v: k, label: PIECES[k].name, sub: PIECES[k].power, icon: k })) });
+    p.piece = avail.includes(v) ? v : avail[0]; VOICE[p.piece]?.(); pushAll();
+  }
+  // 4. everybody's piece, side by side
+  stage(`<div class="card wide dealcard"><h1>Here's everybody</h1><div class="deal" style="grid-template-columns:repeat(${Math.min(6, seats.length)},auto)">${seats.map(p => `<div class="slot got" style="--c:${p.color}"><b>${esc(p.name)}</b>${pic(p.piece)}<strong>${esc(PIECES[p.piece].name)}</strong><small>${esc(PIECES[p.piece].power)}</small></div>`).join("")}</div>${NEXT}</div>`);
+  say = "This is your piece."; pushAll(); await cont(0);
+}
+$("#start").onclick = () => {
+  if (dealing) return; audioOn(); Music.start(); dealing = true; $("#lobby").hidden = true;
+  howTo().then(choosePieces).then(() => { dealing = false; stage(""); begin(Game.fresh(seats, CONTENT)); }).catch(e => { console.error(e); ui.toast("Something broke. Reload this page."); });
+};
 // lobby money settings. From test games: players average 190 gold each if nobody knows the answers, 475 if everybody does
 function cashUI(typing) {
   document.querySelectorAll(".sym").forEach(e => e.textContent = cashSet.symbol); $("#m-on").checked = cashSet.on;

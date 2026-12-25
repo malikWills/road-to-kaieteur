@@ -199,3 +199,24 @@ dialog input{border:2px solid var(--bush);border-radius:.4em;padding:.3em;width:
 #go{position:fixed;left:38%;bottom:5vh;transform:translateX(-50%);z-index:7;font-size:1.6em!important;padding:.5em 1.8em;box-shadow:0 .3em 1em #000a;animation:popin .3s}
 /* shown on an older TV window when the game moved to a newer one */
 #asleep{position:fixed;inset:0;z-index:20;background:#08352af2;display:grid;place-items:center;padding:4vw}#asleep .card{max-width:36em}
+/* how to play, meeting the pieces, the roll for first pick */
+.card.wide{max-width:min(64em,94vw)!important}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;margin:.9em 0 .3em;text-align:left}
+.pk{display:grid;grid-template-columns:auto 1fr;column-gap:.7em;align-content:start;background:#f3efe4;border-radius:.7em;padding:.6em .8em;transition:opacity .3s}
+.pk img{grid-row:span 3;width:4.2em;height:4.2em}
+.pk b{font-family:Sign;font-weight:400;font-size:1.15em;line-height:1.1}
+.pk small{font-size:.95em;line-height:1.25}
+.pk em{font-style:normal;font-weight:700;color:var(--road);font-size:.95em}
+.pk.off{opacity:.28}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em 1.2em;margin:1em 0 .3em;text-align:left}
+.legend div{display:grid;grid-template-columns:auto 1fr;column-gap:.6em;align-items:center}
+.legend .dot{grid-row:span 2;width:3em;height:3em;border-radius:50%;display:grid;place-items:center;border:.2em solid #fff;box-shadow:0 0 0 .12em #0003}
+.legend .dot svg{width:1.9em;height:1.9em}
+.legend b{font-size:1.1em;line-height:1.1}
+.legend small{font-size:.9em;opacity:.8;line-height:1.2}
+.rolls{display:flex;flex-wrap:wrap;gap:.6em;justify-content:center;margin:1em 0 .3em}
+.rolls div{background:#f3efe4;border-radius:.6em;border-bottom:.35em solid var(--c);padding:.4em 1em;min-width:7em}
+.rolls b{display:block;font-size:1.15em}
+.rolls .sign{font-size:2.2em;color:var(--road)}
+.order{font-size:1.5em;text-align:left;margin:.6em auto 0;width:max-content;padding-left:1.4em}
+.order li{margin:.2em 0;padding-left:.3em;border-left:.3em solid var(--c)}

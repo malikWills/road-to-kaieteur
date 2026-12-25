@@ -9,8 +9,11 @@
 ## Play
 1. On the laptop, open `https://YOURNAME.github.io/kaieteur/host.html` in Chrome and cast that tab to the TV.
 2. **You:** scan the QR code and tap **I'm the host** at the bottom. Your phone is now the Continue button and your secret controller for the Landlord fights.
-3. **Everyone else:** scan and tap your name. The TV hands out the pieces at random when you press Start.
-4. Press **Start the game**.
+3. **Everyone else:** scan and type your name.
+4. Press **Start the game**. The TV walks through how to play and shows every piece and its power, so you can explain. Press Continue (or Space, or Continue on your phone) to move on.
+5. Everyone rolls on their phone, then picks a piece, highest roll first.
+
+The game only moves on when you press Continue.
 
 ## Sound
 The **Music** button switches the background music between on, quiet and off. **Mute** silences everything. Cast the tab with its sound on so it comes out of the TV.

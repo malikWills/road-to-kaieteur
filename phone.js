@@ -58,10 +58,10 @@ function drawJoin(force) {
   if (joining || asHost) return; // keep what they were typing if the TV updates
   if ($("#in") && !force) return;
   $("#top").hidden = true; choice.name = choice.name || store.get("rtk-name") || "";
-  main.innerHTML = `<h1>${FAMILY.length ? "Who are you?" : "What's your name?"}</h1>` + (FAMILY.length ? `<div class="pieces" style="grid-template-columns:1fr 1fr">${FAMILY.map(n => `<button class="piece nm" data-n="${esc(n)}" aria-pressed="${n === choice.name}"><b>${esc(n)}</b></button>`).join("")}</div>` : `<input id="nm" maxlength="14" autocomplete="off" aria-label="Your name" value="${esc(choice.name)}">`)
+  main.innerHTML = `<h1>What's your name?</h1><input id="nm" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Your name" placeholder="Type your name" value="${esc(choice.name)}">`
     + `<p class="note">You'll get a random piece when the game starts.</p><button class="big go" id="in">Join the game</button>`;
-  main.querySelectorAll(".nm").forEach(b => b.onclick = () => { choice.name = b.dataset.n; main.querySelectorAll(".nm").forEach(x => x.setAttribute("aria-pressed", x === b)); ok(); });
-  if ($("#nm")) $("#nm").oninput = e => { choice.name = e.target.value.trim(); ok(); };
+  $("#nm").oninput = e => { choice.name = e.target.value.trim(); ok(); };
+  $("#nm").onkeydown = e => { if (e.key === "Enter" && choice.name) $("#in").click(); };
   const ok = () => $("#in").disabled = !choice.name;
   $("#in").onclick = () => { store.set("rtk-name", choice.name); joining = true; net.send(Net.toHost(room), { t: "join", id: myId, ...choice }); seq = -1; main.innerHTML = `<h1>Joining</h1>`; };
   if (view.hostFree) { main.insertAdjacentHTML("beforeend", `<button class="link" id="hst">I'm the host</button>`); $("#hst").onclick = () => { asHost = true; seq = -1; net.send(Net.toHost(room), { t: "host", id: myId }); main.innerHTML = `<h1>Unlocking the door</h1>`; }; }

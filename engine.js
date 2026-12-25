@@ -7,10 +7,10 @@ const PIECES = {
   vendor: { name: "Market vendor", power: "Shops at half price, and earns 10 gold when anyone else buys." },
   bacoo: { name: "Bacoo", power: "Swap places with anyone, once. He eats 5 gold a turn and brings back up to 17. Can't feed him? He runs away." },
 };
-const LAST = 40;
-// g mine, p pot, c price (cost), v proverb, t tune, s surprise, m market, l landlord
-const BOARD = "0stgvcplgsmvptpgclsvtmgtpsgclgvtcmsvplgcE";
-const TOWNS = { 0: 1, 9: 1, 16: 1, 21: 1, 23: 1, 31: 1, 35: 1, 40: 1 }; // names shown on the wide map
+const LAST = 55;
+// g mine, p pot, c price (cost), v proverb, t tune, n breaking news, s surprise, m market, l landlord
+const BOARD = "0vtmgspgcmgtglvlpnsmntnmvctgnpslvmcgcgtvspnptlplsgvcgcgE";
+const TOWNS = { 0: 1, 9: 1, 16: 1, 21: 1, 23: 1, 34: 1, 39: 1, 42: 1, 47: 1, 55: 1 }; // names shown on the wide map
 const SHOP = {
   ticket: { name: "Bus ticket", cost: 20, sub: "Move 3 extra spaces on your next roll" },
   broom: { name: "Pointer broom", cost: 20, sub: "Protects you. The next bad card you get is cancelled" },
@@ -57,7 +57,7 @@ class Game {
       if (live.every(p => p.done) || (S.last && !S.last.some(id => live.find(p => p.id === id && !p.done)))) break;
       const p = S.players[S.turn % S.players.length];
       if (!p.left && !p.done && (!S.last || S.last.includes(p.id))) {
-        this.ui.save(); await this.knock(); await this.bulletin(p); await this.turn(p);
+        this.ui.save(); await this.knock(); await this.turn(p);
         if (S.last) S.last = S.last.filter(id => id !== p.id);
       }
       S.turn = (S.turn + 1) % S.players.length;
@@ -90,10 +90,6 @@ class Game {
     ui.scene("hand", { p }); const g = await ui.ask(p, { title: "Which hand has the gold?", text: "The Landlord is lying. Or is he?", options: opts }); if (p.left) return false;
     const won = g === h; ui.scene("hand", { p, open: h, w: won ? 1 : 2, line: won ? `The ${side[h]} hand! ${p.name} can smell a lie from across the river.` : `It was in the ${side[h]} one. ${p.name} fell for that face.` });
     await ui.pause(3800); return won;
-  }
-  async bulletin(p) { // breaking news doesn't wait for anyone to land on it
-    this.S.newsWait = (this.S.newsWait || 0) + 1; if (this.S.newsWait < this.R.newsEvery || this.S.quiet === 0 || this.S.last) return;
-    this.ui.active(p); await this.news(p);
   }
   async turn(p) {
     const S = this.S, ui = this.ui;
@@ -176,6 +172,7 @@ class Game {
     if (t === "t") return this.ui.songs().length ? this.tune(p) : this.quiz(p);
     if (t === "m") return this.market(p);
     if (t === "l") return this.duel(p);
+    if (t === "n") return this.news(p);
     if (t === "s") return this.surprise(p);
   }
   async arrive(p) {
@@ -184,9 +181,26 @@ class Game {
     this.give(p, b);
     await this.ui.card({ icon: "falls", title: "Kaieteur!", text: `${p.name} reached the falls${b ? ` and found ${b} gold` : ""}.` + (first && S.last.length ? " Everyone else gets one last turn." : ""), party: true }, 0);
   }
+  claimOf(pos) { // who owns the mine at pos, if they're still playing
+    const S = this.S, id = (S.claims = S.claims || {})[pos], o = id && S.players.find(q => q.id === id);
+    if (id && (!o || o.left)) delete S.claims[pos]; return o && !o.left ? o : null;
+  }
   async mine(p) {
-    const n = this.R.mine * (p.piece === "porkknocker" ? 2 : 1); this.give(p, n);
-    await this.ui.card({ icon: "g", title: "Gold mine", text: `${p.name} digs up ${n} gold.${p.piece === "porkknocker" ? " Pork-knockers get double." : ""}` }, 2400);
+    const S = this.S, R = this.R, ui = this.ui, owner = this.claimOf(p.pos);
+    const n = R.mine * (p.piece === "porkknocker" ? 2 : 1); this.give(p, n);
+    await ui.card({ icon: "g", title: "Gold mine", text: `${p.name} digs up ${n} gold.${p.piece === "porkknocker" ? " Pork-knockers get double." : ""}` }, 2400);
+    if (owner === p) { this.give(p, R.claimBonus); return ui.card({ icon: "g", title: "Your own claim", text: `${p.name} knows exactly where the good gold is. ${R.claimBonus} gold extra.` }, 2400); }
+    if (owner) { // someone else's claim: pay the toll
+      const t = R.toll * (owner.piece === "porkknocker" ? 2 : 1);
+      await ui.card({ icon: "g", title: `${owner.name}'s claim`, text: `This mine belongs to ${owner.name}. ${p.name} pays ${t} gold to dig here.${owner.piece === "porkknocker" ? " Pork-knockers charge double." : ""}` }, 2800);
+      return this.take(owner, p, t);
+    }
+    if (p.gold < R.claimCost || p.left) return;
+    ui.scene("claim", { p, cost: R.claimCost, toll: R.toll });
+    const v = await ui.ask(p, { title: "Stake a claim?", text: `Pay ${R.claimCost} gold and this mine is yours. Anyone else who lands here pays you ${R.toll}.`, options: [{ v: "yes", label: `Stake it for ${R.claimCost} gold` }, { v: "no", label: "No, keep my gold" }] });
+    if (v !== "yes" || p.left || p.gold < R.claimCost) return;
+    this.give(p, -R.claimCost); S.claims[p.pos] = p.id; ui.refresh();
+    await ui.card({ icon: "g", title: "Claim staked!", text: `This mine belongs to ${p.name} now. Everybody else: stay away, or pay ${R.toll} gold.`, party: true }, 2800);
   }
   async pot(p) {
     const inside = this.shuffle(["gold", "pepperpot", "higue"]), ui = this.ui;
@@ -251,11 +265,10 @@ class Game {
   }
   async surprise(p) {
     const r = this.rng(); // the big five, breaking news, or family and everyday jokes
-    if (r < 0.4) { const k = ["ride", "auntie", "moon", "band", "blackout"][this.draw("big", 5)]; return this[k](p); }
-    if (r < 0.65) return this.news(p);
+    if (r < 0.45) { const k = ["ride", "auntie", "moon", "band", "blackout"][this.draw("big", 5)]; return this[k](p); }
     return this.joke(p, "cards", this.c.FAMILY_CARDS.concat(this.c.SURPRISE_CARDS), "s");
   }
-  news(p) { this.S.newsWait = 0; return this.joke(p, "news", this.c.NEWS_CARDS, "news"); }
+  news(p) { return this.joke(p, "news", this.c.NEWS_CARDS, "news"); }
   async joke(p, deck, cards, icon) {
     let c; do c = cards[this.draw(deck, cards.length)]; while (c.not && c.not.includes(p.name));
     const o = this.others(p).length ? this.pick(this.others(p)) : p, say = t => t.replaceAll("{name}", p.name).replaceAll("{other}", o.name), ui = this.ui;

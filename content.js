@@ -25,12 +25,15 @@ const PLACE_NAMES = [
   "Shanta's, One More Puri", "Bachelor's Adventure, Mind Yuh Business", "New Thriving, Extra Fried Rice",
   "Golden Grove, For Real", "Diamond, Can't Afford It", "Now or Never, Pay the Man",
   "Garden of Eden, Snake Included", "Land of Canaan, Long Story", "Friendship, Till the Music Loud",
-  "Parika, Price Just Gone Up", "Land of Plenty, Not for You", "Linden, Turn It Up",
+  "Parika, Price Just Gone Up", "Land of Plenty, Not for You", "Linden, Turn It Up", "Wismar, Bridge Traffic", "Mackenzie, Big Truck Coming",
+  "Ituni, Bauxite Dust", "Rockstone, Fish Fry", "Kwakwani, Who Know Where",
   "Hack's Halaal, Belly Full", "Timehri, Flight Delayed", "Golden Fleece, Check Yuh Pocket",
   "Soesdyke, Gas Gone Up Again", "Good Intent, Bad Tenant", "Bartica, Bring a Shovel",
   "Good Hope, Old People Talking", "Bush Lot, One Big Speaker", "Lethem, Cheaper in Brazil",
-  "Mahdia, Last Cold Drink", "Mabura, No Signal", "Experiment, Granny Approved",
-  "Maggie's, Save Me a Souse", "Perseverance, Rent Overdue", "Potaro, Something Shining",
+  "Mahdia, Last Cold Drink", "Mabura, No Signal", "Kurupukari, Ferry Taking Long", "Iwokrama, Jaguar Watching",
+  "Surama, Ask the Tour Guide", "Annai, Hammock Life", "Experiment, Granny Approved",
+  "Maggie's, Save Me a Souse", "Perseverance, Rent Overdue", "Potaro, Something Shining", "Tumatumari, Rapids Ahead", "Amaila Falls, Wrong Falls",
+  "Menzies Landing, Boat Late", "Chenapau, Last Village", "Pakaraima, Legs Tired", "Orinduik, Almost There",
   "Marriott, Tourist Price", "Kaieteur Falls",
 ];
 
@@ -390,7 +393,7 @@ const RULES = {
   arrive: [50, 30, 20],
   rent: 10, stakes: [20, 40],     // what the Landlord plays for
   landlordEvery: 7,               // he comes knocking if there's been no fight for this many turns
-  newsEvery: 8,                   // breaking news interrupts the game about this often
+  claimCost: 30, toll: 10, claimBonus: 10, // mining claims: price to stake one, what others pay to dig there, bonus for digging your own
 };
 
 if (typeof module !== "undefined") module.exports = { FAMILY, HOST_NAME, PLACE_NAMES, FAMILY_CARDS, NEWS_CARDS, SURPRISE_CARDS, AUNTIE_QUESTIONS, PRICES, PROVERBS, SONGS, RULES, MONEY, TITLES };
