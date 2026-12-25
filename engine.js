@@ -214,7 +214,7 @@ class Game {
   async price(p) {
     const ui = this.ui, old = this.S.era = !this.S.era, pool = this.c.PRICES.filter(x => /19\d\d/.test(x.year) === old), q = pool[this.draw(old ? "price old" : "price new", pool.length)];
     ui.scene("price", { p, q });
-    const ans = await ui.askAll(this.live(), () => ({ title: `What did it cost in ${q.year.replace(/^A/, "a")}?`.replace("in 1940s", "in the 1940s").replace("in about", "around"), text: `${q.q}. Type your best guess in ${q.unit}. Closest wins ${this.R.priceWin}. Way off (double or half the real price) loses ${this.R.priceWrong}.`, number: true, unit: q.unit }));
+    const ans = await ui.askAll(this.live(), () => ({ title: `What did it cost in ${q.year.replace(/^About/, "about")}?`.replace("in 1940s", "in the 1940s").replace("in about", "around"), text: `${q.q}. Type your best guess in ${q.unit}. Closest wins ${this.R.priceWin}. Way off (double or half the real price) loses ${this.R.priceWrong}.`, number: true, unit: q.unit }));
     const list = this.live().filter(x => ans[x.id] != null).map(x => ({ p: x, v: +ans[x.id], off: Math.abs(+ans[x.id] - q.answer) })).sort((a, b) => a.off - b.off);
     const offs = [...new Set(list.map(x => x.off))];
     list.forEach(x => { const R = this.R, ratio = Math.max(x.v, q.answer) / Math.max(1, Math.min(x.v, q.answer)); x.win = x.off === offs[0] ? R.priceWin : x.off === offs[1] ? R.priceSecond : ratio >= R.priceWayOff ? -R.priceWrong : 0; });
