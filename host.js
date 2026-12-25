@@ -108,12 +108,12 @@ const MOOD = { hand: "tense", stakes: "tense", price: "think", proverb: "think",
 let lastDrawn = null;
 const stage = html => { const n = scene === "blackout"; Music.set(!game && !dealing ? "lobby" : MOOD[scene] || "off"); $("#stage").className = (n ? "night" : "") + (dealing ? " full" : ""); map.night && map.night(n); $("#stage").innerHTML = html; };
 // Every pause waits for the host: Continue on the TV, Space/Enter, or the host's phone. ms is only used
-// to auto-advance in test runs (?speed=N, or a table of only computer players).
+// to auto-advance in test runs opened with ?speed=N. Computer players never move the game on by themselves.
 const cont = ms => new Promise(r => {
   let t; nextNo++; const fb = $("#go");
   go = () => { clearTimeout(t); go = null; fb.hidden = true; r(); pushAll(); };
   const b = $("#stage .next:not(.again)"); if (b) b.onclick = () => go && go(); else { fb.hidden = false; fb.onclick = () => go && go(); }
-  if (speed > 1 || people().every(p => p.bot)) t = setTimeout(() => go && go(), (ms || 3500) / speed);
+  if (speed > 1) t = setTimeout(() => go && go(), (ms || 3500) / speed);
   pushAll();
 });
 const NEXT = `<button class="next">Continue</button>`;
